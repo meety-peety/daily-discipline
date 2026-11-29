@@ -498,6 +498,8 @@ h2,.sec,.sub,.drg,.fsec{font-family:var(--fc);font-size:14px;font-weight:700;let
 .sin{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
 .sinl{display:flex;align-items:center;gap:6px}.sinl input{width:96px;min-height:44px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#1b2226;color:#fff;font-size:16px;padding:0 10px}
 .sinl span{color:#a3adb4;font-size:14px}
+.slast{flex:1 1 100%;color:#6f7b83;font-size:12px;font-weight:600}.slast span{font-weight:500}
+#sList .sinl input::placeholder{color:#6f7b83;font-weight:600}
 
 .bkl{font-size:14px;color:#c4ccd1;margin:2px 0}
 .bkcard .big{margin-top:10px}
@@ -838,7 +840,7 @@ h2,.sec,.sub,.drg,.fsec{font-family:var(--fc);font-size:14px;font-weight:700;let
 <script>
 // ==== APP VERSION: on EVERY deploy bump APP_VERSION here AND "v" in version.json to the same new value (e.g. 2026.10.31-2). ====
 // The app compares them on open / when it comes back to the foreground and reloads itself once if they differ (fixes stale iPhone Home Screen copies).
-var APP_VERSION="2026.11.27-42";
+var APP_VERSION="2026.11.29-43";
 // ==== CLOUD SYNC: zero setup. Every device syncs all nn-v1:* keys with one public no-auth JSON bin (npoint.io). No tokens/keys anywhere.
 // The bin URL is effectively a shared secret in public code (owner accepted: no sensitive data). Set to null to turn sync off.
 var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
@@ -2394,6 +2396,10 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
   function sunUnit(o){return o.u||getJ("sununit")||"in";}
   function f1(x){return (Math.round(x*10)/10).toFixed(1);}
   function sinShow(key,u,o){var v=o.v[key];if(typeof v!=="number")return "";return u==="T"?f1(sunUnit(o)==="in"?v/2.54:v):String(v);}
+  // v43 grey hints: each empty Sunday box shows the latest EARLIER Sunday that has that field (placeholder only, never saved). Display-only.
+  function sunPrev(sd,key){var best=null;allKeys().forEach(function(k){if(!/^sun:\d{4}-\d{2}-\d{2}$/.test(k))return;var d=k.slice(4);if(d>=sd||(best&&d<=best.d))return;
+    var x=sunLoad(d).v[key];if(typeof x==="number"&&isFinite(x)&&x>0)best={d:d,v:x};});return best;}
+  function sunPrevShow(key,u,U,p){if(!p)return "";return u==="T"?f1(U==="in"?p.v/2.54:p.v):String(Math.round(p.v*100)/100);}
   function renderSunday(){
     var sd=sunDate(), o=sunLoad(sd), st=o.t, U=sunUnit(o);
     var h="";
@@ -2408,7 +2414,9 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
         if(it[0]==="How the week felt"){h+='<div class="card sm sinp snote'+(on?" done":"")+'" id="sc'+i+'"><div class="sct"><span class="cb"><div class="t">'+it[0]+'</div></span><span class="chk">✓</span></div><div class="sin"><textarea id="sNotes" rows="4" data-k="notes" data-txt="1" data-slot="'+i+'" placeholder="Hunger, energy, cravings, any alcohol, missed days…" aria-label="How the week felt">'+esc(typeof o.v.notes==="string"?o.v.notes:"")+'</textarea></div></div>';return;}
         if(!ins){h+='<button type="button" class="card sm'+(on?" done":"")+'" data-si="'+i+'" aria-pressed="'+on+'"><span class="cb"><div class="t">'+it[0]+'</div><div class="s">'+it[1]+'</div></span><span class="chk">✓</span></button>';return;}
         h+='<div class="card sm sinp'+(on?" done":"")+'" id="sc'+i+'"><button type="button" class="sct" data-si="'+i+'" aria-pressed="'+on+'"><span class="cb"><div class="t">'+it[0]+'</div><div class="s">'+it[1]+'</div></span><span class="chk">✓</span></button><div class="sin">'+
-          ins.map(function(q){return '<label class="sinl"><input type="text" inputmode="decimal" autocomplete="off" data-k="'+q[0]+'" data-slot="'+i+'" value="'+sinShow(q[0],q[1],o)+'" placeholder="—" aria-label="'+it[0]+' '+(q[1]==="T"?U:q[1])+'"><span>'+(q[1]==="T"?U:q[1])+'</span></label>';}).join("")+'</div></div>';});
+          ins.map(function(q){var ph=sunPrevShow(q[0],q[1],U,sunPrev(sd,q[0]));return '<label class="sinl"><input type="text" inputmode="decimal" autocomplete="off" data-k="'+q[0]+'" data-slot="'+i+'" value="'+sinShow(q[0],q[1],o)+'" placeholder="'+(ph||"—")+'" aria-label="'+it[0]+' '+(q[1]==="T"?U:q[1])+(ph?', last '+ph:'')+'"><span>'+(q[1]==="T"?U:q[1])+'</span></label>';}).join("")+
+          (function(){var ls=ins.map(function(q){var p=sunPrev(sd,q[0]);return p?{t:sunPrevShow(q[0],q[1],U,p)+" "+(q[1]==="T"?U:q[1]),d:p.d}:null;}).filter(Boolean);
+            if(!ls.length)return "";var pd=parse(ls[0].d);return '<div class="slast">last: '+ls.map(function(l){return l.t;}).join(" · ")+' <span>('+MON[pd.getMonth()]+" "+pd.getDate()+')</span></div>';})()+'</div></div>';});
       if(tt[0]==="Scale")h+='<div class="card sm sinp" id="sHeight"><div class="sct"><span class="cb"><div class="t">Height</div><div class="s">Used for the Grok estimate</div></span></div><div class="sin"><label class="sinl"><input type="text" inputmode="decimal" autocomplete="off" data-k="height_cm" data-h="1" value="'+f1(sunHeight(sd)).replace(/\.0$/,"")+'" placeholder="'+HEIGHT_CM+'" aria-label="Height cm"><span>cm</span></label></div></div>';
       h+='</div>';
       if(tt[0]==="Scale")h+='<div class="sec">Grok estimate · body composition</div><div class="gsub">calculated from weight + tape · height <span id="sGH">'+f1(sunHeight(sd)).replace(/\.0$/,"")+'</span> cm · age '+AGE+'</div><div class="cards" id="sGrok">'+grokHtml(sd,o)+'</div>';
