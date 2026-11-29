@@ -39,11 +39,11 @@ ABS = ["lying-leg-raise", "bodyweight-crunch", "plank", "bicycle-crunch"]
 # cable-crunch, hanging-leg-raises, and cable-woodchoppers are no longer prescribed. They still count toward abs sessions so old logs do not change the rotation.
 # Strength ids only. Steps and the incline walk are active rest, not a lift.
 PLANS = {
-    "push": ["incline-db-press", "smith-flat-press", "seated-db-shoulder-press", "lateral-raises", "rope-pushdown", "overhead-triceps-extension"],
+    "push": ["incline-db-press", "smith-flat-press", "seated-db-shoulder-press", "lateral-raises", "rope-pushdown", "overhead-triceps-extension", "cable-reverse-fly"],
     "pull": ["lat-pulldown", "chest-supported-row", "seated-cable-row", "face-pulls", "lateral-raises", "db-curl", "hammer-curl"] + ABS,
     "legs": ["smith-squat", "romanian-deadlift", "heels-elevated-goblet-squat", "cable-leg-curl", "smith-calf-raise"],
-    "upper": ["smith-incline-press", "lat-pulldown", "lateral-raises", "cable-reverse-fly", "superset-db-curl", "superset-rope-pushdown"] + ABS,
-    "lower": ["bulgarian-split-squat", "hip-thrust", "cable-leg-extension", "cable-leg-curl"] + ABS,
+    "upper": ["smith-incline-press", "lat-pulldown", "lateral-raises", "cable-reverse-fly", "superset-db-curl", "superset-rope-pushdown", "incline-db-curl", "overhead-triceps-extension"] + ABS,
+    "lower": ["bulgarian-split-squat", "hip-thrust", "cable-leg-extension", "cable-leg-curl", "lateral-raises"] + ABS,
     "active": [],
 }
 PLAN_ORDER = ["push", "pull", "legs", "upper", "lower", "active"]

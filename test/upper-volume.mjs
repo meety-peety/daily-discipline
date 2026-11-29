@@ -36,11 +36,11 @@ function serve() {
 }
 
 const WANT = {
-  push: "incline-db-press:4:8-10,smith-flat-press:4:8-10,seated-db-shoulder-press:3:8-10,lateral-raises:4:12-15,rope-pushdown:4:12,overhead-triceps-extension:3:12,incline-walk:1:15-20 min",
+  push: "incline-db-press:4:8-10,smith-flat-press:4:8-10,seated-db-shoulder-press:3:8-10,lateral-raises:4:12-15,rope-pushdown:4:12,overhead-triceps-extension:3:12,cable-reverse-fly:3:15,incline-walk:1:15-20 min",
   pull: "lat-pulldown:4:8-10,chest-supported-row:4:8-10,seated-cable-row:3:10-12,face-pulls:3:15,lateral-raises:3:12-15,db-curl:4:10-12,hammer-curl:3:12,lying-leg-raise:3:12-20,bodyweight-crunch:3:12-20,plank:3:45s,bicycle-crunch:3:15/side",
   legs: "smith-squat:4:6-8,romanian-deadlift:3:8-10,heels-elevated-goblet-squat:2:10-12,cable-leg-curl:2:12,smith-calf-raise:3:15,incline-walk:1:15-20 min",
-  upper: "smith-incline-press:4:8-12,lat-pulldown:3:10,lateral-raises:4:12-15,cable-reverse-fly:3:15,superset-db-curl:4:12,superset-rope-pushdown:4:12,incline-walk:1:15-20 min,lying-leg-raise:3:12-20,bodyweight-crunch:3:12-20,plank:3:45s,bicycle-crunch:3:15/side",
-  lower: "bulgarian-split-squat:2:10/leg,hip-thrust:2:10,cable-leg-extension:2:12,cable-leg-curl:2:12,lying-leg-raise:3:12-20,bodyweight-crunch:3:12-20,plank:3:45s,bicycle-crunch:3:15/side"
+  upper: "smith-incline-press:4:8-12,lat-pulldown:3:10,lateral-raises:4:12-15,cable-reverse-fly:3:15,superset-db-curl:4:12,superset-rope-pushdown:4:12,incline-db-curl:2:10-12,overhead-triceps-extension:2:12,incline-walk:1:15-20 min,lying-leg-raise:3:12-20,bodyweight-crunch:3:12-20,plank:3:45s,bicycle-crunch:3:15/side",
+  lower: "bulgarian-split-squat:2:10/leg,hip-thrust:2:10,cable-leg-extension:2:12,cable-leg-curl:2:12,lateral-raises:2:12-15,lying-leg-raise:3:12-20,bodyweight-crunch:3:12-20,plank:3:45s,bicycle-crunch:3:15/side"
 };
 const rdl = { s: [["60", "10"], ["60", "10"], ["65", "8"], ["65", "6"]], d: true };
 const seedWo = JSON.stringify({ plan: "legs", perf: "legs", perfFix: true, perfAt: 1, done: false, ex: { "romanian-deadlift": rdl } });
@@ -80,12 +80,12 @@ async function main() {
     return {
       chest: wk(["incline-db-press", "smith-flat-press", "smith-incline-press"]),
       side: wk(["lateral-raises"]),
-      biceps: wk(["db-curl", "hammer-curl", "superset-db-curl"]),
+      biceps: wk(["db-curl", "hammer-curl", "superset-db-curl", "incline-db-curl"]),
       triceps: wk(["rope-pushdown", "overhead-triceps-extension", "superset-rope-pushdown"]),
       legs: wk(["smith-squat", "romanian-deadlift", "heels-elevated-goblet-squat", "cable-leg-curl", "smith-calf-raise", "bulgarian-split-squat", "hip-thrust", "cable-leg-extension"])
     };
   });
-  if (sets.chest !== 12 || sets.side !== 11 || sets.biceps !== 11 || sets.triceps !== 11 || sets.legs !== 22) throw new Error("weekly sets " + JSON.stringify(sets));
+  if (sets.chest !== 12 || sets.side !== 13 || sets.biceps !== 13 || sets.triceps !== 13 || sets.legs !== 22) throw new Error("weekly sets " + JSON.stringify(sets));
 
   // Legs day with 4 logged RDL sets: all 4 still show even though Legs now prescribes 3.
   await page.evaluate(() => window.__nn.setW("2026-11-19"));
