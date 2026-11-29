@@ -74,7 +74,7 @@ async function main() {
     return page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^nn-v1:sun/.test(k)) o[k] = localStorage.getItem(k); } return o; });
   })();
   const ver = await page.evaluate(() => (document.getElementById("appVer") || {}).textContent || "");
-  if (!/2026\.10\.31-41/.test(ver)) throw new Error("version " + ver);
+  if (!ver.includes(JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).v)) throw new Error("version " + ver);
   const tape = await page.evaluate(() => {
     const r = [...document.querySelectorAll("#bodyArea .drow")].find((b) => b.dataset.m === "waist");
     return { txt: r.innerText, hdr: [...document.querySelectorAll("#bodyArea .drg")].map((x) => x.textContent).join("|") };
