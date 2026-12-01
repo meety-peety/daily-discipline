@@ -30,9 +30,9 @@ function serve() {
 
 const ROSTER = {
   push: "incline-db-press,smith-flat-press,seated-db-shoulder-press,lateral-raises,rope-pushdown,overhead-triceps-extension,cable-reverse-fly,incline-walk",
-  pull: "lat-pulldown,chest-supported-row,seated-cable-row,face-pulls,lateral-raises,db-curl,hammer-curl,lying-leg-raise,bodyweight-crunch,plank,bicycle-crunch",
+  pull: "lat-pulldown,chest-supported-row,seated-cable-row,face-pulls,lateral-raises,cable-bar-curl,hammer-curl,lying-leg-raise,bodyweight-crunch,plank,bicycle-crunch",
   legs: "smith-squat,romanian-deadlift,heels-elevated-goblet-squat,cable-leg-curl,smith-calf-raise,incline-walk",
-  upper: "smith-incline-press,lat-pulldown,lateral-raises,cable-reverse-fly,superset-db-curl,superset-rope-pushdown,incline-db-curl,overhead-triceps-extension,incline-walk,lying-leg-raise,bodyweight-crunch,plank,bicycle-crunch",
+  upper: "smith-incline-press,lat-pulldown,lateral-raises,cable-reverse-fly,superset-cable-bar-curl,superset-rope-pushdown,incline-db-curl,overhead-triceps-extension,incline-walk,lying-leg-raise,bodyweight-crunch,plank,bicycle-crunch",
   lower: "bulgarian-split-squat,hip-thrust,cable-leg-extension,cable-leg-curl,lateral-raises,lying-leg-raise,bodyweight-crunch,plank,bicycle-crunch"
 };
 const NEW = { push: [["cable-reverse-fly", 3, "15", /Rear delts/]], lower: [["lateral-raises", 2, "12-15", /Side delts/]],
