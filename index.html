@@ -842,7 +842,7 @@ h2,.sec,.sub,.drg,.fsec{font-family:var(--fc);font-size:14px;font-weight:700;let
 <script>
 // ==== APP VERSION: on EVERY deploy bump APP_VERSION here AND "v" in version.json to the same new value (e.g. 2026.10.31-2). ====
 // The app compares them on open / when it comes back to the foreground and reloads itself once if they differ (fixes stale iPhone Home Screen copies).
-var APP_VERSION="2026.12.06-46";
+var APP_VERSION="2026.12.06-47";
 // ==== CLOUD SYNC: zero setup. Every device syncs all nn-v1:* keys with one public no-auth JSON bin (npoint.io). No tokens/keys anywhere.
 // The bin URL is effectively a shared secret in public code (owner accepted: no sensitive data). Set to null to turn sync off.
 var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
@@ -913,10 +913,10 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     pull:{n:"Pull",t:"≈ 60–70 min",x:[["lat-pulldown","Lat pulldown",4,"8-10","cable"],["chest-supported-row","Chest-supported dumbbell row",3,"8-10","db","A1 · superset with lateral raises"],["lateral-raises","Lateral raises",3,"12-15","db","A2 · light and slow, 3 s down"],["seated-cable-row","Seated cable row",3,"10-12","cable"],["face-pulls","Face pulls",3,"15","cable","B1 · superset with cable lateral raise"],["cable-lateral-raise","Cable lateral raise",3,"12-15","cableside","B2 · one arm at a time, cable at hand height","each arm"],["cable-bar-curl","Cable bar curl",4,"10-12","cable","low pulley, straight or EZ bar · keep elbows locked at sides"],["hammer-curl","Hammer curl",3,"12","db"]]},
     legs:{n:"Legs + Abs",abs:1,t:"≈ 55–60 min (+15 min walk)",x:[["smith-squat","Smith machine squat",4,"6-8","smith","start ~50 lbs plates"],["romanian-deadlift","Romanian deadlift",3,"8-10","bb"],["heels-elevated-goblet-squat","Heels-elevated dumbbell goblet squat",2,"10-12","db1","quad focus, heels on a small plate · start 40–50 lb dumbbell"],["cable-leg-curl","Cable leg curl",2,"12","cable1","ankle strap, curl heel to glute · start 20–30 lbs stack","each leg"],["smith-calf-raise","Smith machine standing calf raise",3,"15","smith","toes on a plate · start ~70 lbs plates"],WALK]},
     upper:{n:"Upper",t:"≈ 70–80 min",x:[["smith-incline-press","Smith machine incline press",4,"8-10","smith","bench at 30° · add 5 lb at a time: 75 for 4x8 before you go to 80"],["lat-pulldown","Lat pulldown",3,"10","cable"],["low-high-cable-fly","Low-to-high cable fly",3,"12-15","cable","upper chest · handles low, sweep up and in to chin height, squeeze 1 s"],["lateral-raises","Lateral raises",4,"12-15","db","A1 · superset with reverse fly · light and slow, 3 s down"],["cable-reverse-fly","Cable reverse fly",3,"15","cable","A2 · handles/ankle straps at shoulder height"],["superset-cable-bar-curl","Cable bar curl (superset)",4,"12","cable","B1 · low pulley straight/EZ bar · back to back with rope pushdown, no rest"],["superset-rope-pushdown","Rope pushdown (superset)",4,"12","cable","B2 · back to back, no rest"],["incline-db-curl","Incline dumbbell curl",3,"10-12","db","C1 · superset with overhead extension · bench at 45–60°, arms hang straight down · biceps long head"],["overhead-triceps-extension","Overhead cable triceps extension",3,"12","cable","C2 · full stretch behind the head · triceps long head"],WALK_OPT]},
-    lower:{n:"Lower + Abs",abs:1,t:"≈ 50–55 min",x:[["bulgarian-split-squat","Bulgarian split squat",2,"10/leg","db"],["hip-thrust","Hip thrust",3,"10","hip"],["cable-leg-extension","Cable leg extension",2,"12","cable1","ankle strap, seated on bench facing away from the stack, extend knee to straight · start 25–30 lbs stack","each leg"],["cable-leg-curl","Cable leg curl",3,"12","cable1","ankle strap, curl heel to glute · start 20–30 lbs stack","each leg"],["lateral-raises","Lateral raises",2,"12-15","db","light and slow, 3 s down"]]},
+    lower:{n:"Lower + Abs",abs:1,t:"≈ 50–55 min",x:[["bulgarian-split-squat","Bulgarian split squat",2,"10/leg","db"],["cable-pull-through","Cable pull-through",3,"12-15","cable","rope on a low pulley · face away, hinge at the hips, squeeze the glutes to stand tall · no barbell"],["cable-leg-extension","Cable leg extension",2,"12","cable1","ankle strap, seated on bench facing away from the stack, extend knee to straight · start 25–30 lbs stack","each leg"],["cable-leg-curl","Cable leg curl",3,"12","cable1","ankle strap, curl heel to glute · start 20–30 lbs stack","each leg"],["lateral-raises","Lateral raises",2,"12-15","db","light and slow, 3 s down"]]},
     active:{n:"Active rest",x:[["steps","Steps",0,"10k","steps"],["incline-walk","Incline walk",1,"30 min","tread"]]},
     // retired exercises: not in any day's plan, kept so their logged history still shows in Trends
-    retired:{n:"Retired",x:[["leg-curl","Leg curl",3,"12","machine"],["leg-extension","Leg extension",3,"12","machine"],["squat-hack-squat","Barbell squat or hack squat",4,"6-8","squat"],["leg-press","Leg press",3,"10-12","plates"],["calf-raises","Calf raises",4,"15","machine"],["machine-flat-bench-press","Flat bench press",3,"8-10","bbm"],["incline-press","Incline barbell press",3,"8-10","bb"],["rear-delt-fly","Rear delt fly",3,"15","rdf"],["ab-wheel-or-plank","Ab wheel or plank",3,"45s","plank"],["bodyweight-crunch","Lying bodyweight crunch",3,"12-20","bw","lying on your back, no added weight, controlled reps"],["hanging-leg-raises","Hanging leg raises",3,"10-15","bw"],["cable-woodchoppers","Cable woodchoppers",3,"12/side","cableside"],["db-curl","Dumbbell curl",4,"10-12","db"],["superset-db-curl","Dumbbell curl (superset)",4,"12","db"]]}
+    retired:{n:"Retired",x:[["leg-curl","Leg curl",3,"12","machine"],["leg-extension","Leg extension",3,"12","machine"],["squat-hack-squat","Barbell squat or hack squat",4,"6-8","squat"],["leg-press","Leg press",3,"10-12","plates"],["calf-raises","Calf raises",4,"15","machine"],["machine-flat-bench-press","Flat bench press",3,"8-10","bbm"],["incline-press","Incline barbell press",3,"8-10","bb"],["rear-delt-fly","Rear delt fly",3,"15","rdf"],["ab-wheel-or-plank","Ab wheel or plank",3,"45s","plank"],["bodyweight-crunch","Lying bodyweight crunch",3,"12-20","bw","lying on your back, no added weight, controlled reps"],["hanging-leg-raises","Hanging leg raises",3,"10-15","bw"],["cable-woodchoppers","Cable woodchoppers",3,"12/side","cableside"],["db-curl","Dumbbell curl",4,"10-12","db"],["superset-db-curl","Dumbbell curl (superset)",4,"12","db"],["hip-thrust","Hip thrust",3,"10","hip"]]}
   };
   // old exercise ids -> new ids (old data is read under the new name; nothing is deleted)
   var ALIAS={"lat-pulldown-pull-ups":"lat-pulldown","superset-curls-pushdowns":"superset-db-curl"};
@@ -963,6 +963,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     "incline-db-curl":"Lie back on a 45–60° incline with your arms hanging straight down, curl without moving your elbows forward, and lower slowly to a full stretch.",
     "bulgarian-split-squat":"Put your rear foot on a bench, lower your back knee, and drive up through the front foot.",
     "hip-thrust":"Rest your upper back on a bench, drive your hips up, and squeeze your glutes at the top.",
+    "cable-pull-through":"Stand facing away from a low cable, hold the rope between your legs, hinge at your hips, then squeeze your glutes to stand tall. Keep your arms straight; no barbell needed.",
     "cable-leg-extension":"Sit facing away from the stack, straighten your knee, and lower it slowly.",
     "lying-leg-raise":"Press your lower back into the floor and lower your legs slowly without touching the ground.",
     "bodyweight-crunch":"Lie on your back, curl your shoulders off the floor, and lower slowly without yanking your neck.",
@@ -1003,6 +1004,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     "incline-db-curl":"Biceps (long head)",
     "bulgarian-split-squat":"Quads, glutes",
     "hip-thrust":"Glutes, hamstrings",
+    "cable-pull-through":"Glutes, hamstrings",
     "cable-leg-extension":"Quads",
     "lying-leg-raise":"Abs (lower emphasis), hip flexors",
     "bodyweight-crunch":"Abs",
@@ -1080,7 +1082,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     if(!ids.length)return didActive(w)?"active":null;
     // v46: abs left Pull and Upper. Any abs id (current or retired) still credits Pull, Upper and Lower so old logs keep their label.
     // Legs + Abs gets credit only for its own prescribed abs. Retired dumbbell curls still credit Pull and Upper.
-    function sc(p){var m=0,own=exList(p).map(function(e){return e.id;});ids.forEach(function(id){if(own.indexOf(id)>=0)m++;else if(ABS_HIST.indexOf(p)>=0&&ABS_ALL.indexOf(id)>=0)m++;else if(p==="pull"&&id==="db-curl")m++;else if(p==="upper"&&id==="superset-db-curl")m++;});return m;}
+    function sc(p){var m=0,own=exList(p).map(function(e){return e.id;});ids.forEach(function(id){if(own.indexOf(id)>=0)m++;else if(ABS_HIST.indexOf(p)>=0&&ABS_ALL.indexOf(id)>=0)m++;else if(p==="pull"&&id==="db-curl")m++;else if(p==="upper"&&id==="superset-db-curl")m++;else if(p==="lower"&&id==="hip-thrust")m++;});return m;}
     var best=null,bs=0,tie=false;
     PLAN_ORDER.forEach(function(p){if(p==="active")return;var v=sc(p);if(v>bs){bs=v;best=p;tie=false;}else if(v===bs&&v>0)tie=true;});
     return best&&!tie&&bs*2>ids.length?best:null;
