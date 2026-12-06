@@ -1,7 +1,7 @@
 /**
- * iPhone 13: lying bodyweight crunch replaces prescribed cable crunch.
- * Old cable-crunch logs stay on that id. Never calls the live sync host.
- * Run: node test/bodyweight-crunch.mjs
+ * iPhone 13: bicycle crunch replaces prescribed cable woodchoppers.
+ * Old cable-woodchoppers logs stay on that id. Never calls the live sync host.
+ * Run: node test/bicycle-crunch.mjs
  */
 import { createRequire } from "module";
 import http from "http";
@@ -11,10 +11,9 @@ import path from "path";
 const require = createRequire("/tmp/pw/node_modules/playwright/package.json");
 const { chromium, devices } = require("playwright");
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const ART = "/opt/cursor/artifacts";
-const PORT = 8767;
-const TODAY = "2026-11-10";
+const PORT = 8771;
 
 function serve() {
   return new Promise((resolve) => {
@@ -34,16 +33,20 @@ function serve() {
   });
 }
 
-const cable = { s: [["80", "12"], ["80", "12"], ["75", "10"]], d: true };
+const wood = { s: [["40", "12"], ["40", "12"], ["40", "12"]], d: true };
 const seedWo = JSON.stringify({
   plan: "pull", perf: "pull", perfFix: true, perfAt: 1, done: false,
-  ex: { "cable-crunch": cable, "lat-pulldown": { s: [["40", "8"]], d: true } }
+  ex: { "cable-woodchoppers": wood, "lat-pulldown": { s: [["40", "8"]], d: true } }
 });
 
 async function main() {
   fs.mkdirSync(ART, { recursive: true });
   const server = await serve();
-  let bin = { _rev: 1, "nn-v1:wo:2026-11-08": { t: 1, v: seedWo }, "nn-v1:meals:2026-11-08": { t: 1, v: JSON.stringify({ v: 2, meals: [{ id: "keep", slot: "Breakfast", items: [], u: 1 }] }) } };
+  let bin = {
+    _rev: 1,
+    "nn-v1:wo:2026-11-18": { t: 1, v: seedWo },
+    "nn-v1:meals:2026-11-18": { t: 1, v: JSON.stringify({ v: 2, meals: [{ id: "keep", slot: "Breakfast", items: [], u: 1 }] }) }
+  };
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
   const context = await browser.newContext({ ...devices["iPhone 13"] });
   await context.route("https://api.npoint.io/**", async (route) => {
@@ -56,90 +59,94 @@ async function main() {
     }
   });
   await context.addInitScript((raw) => {
-    if (sessionStorage.getItem("nn-crunch-seeded")) return;
-    localStorage.setItem("nn-v1:wo:2026-11-08", raw);
-    sessionStorage.setItem("nn-crunch-seeded", "1");
+    if (sessionStorage.getItem("nn-bike-seeded")) return;
+    localStorage.setItem("nn-v1:wo:2026-11-18", raw);
+    sessionStorage.setItem("nn-bike-seeded", "1");
   }, seedWo);
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (err) => errors.push(String(err)));
   await page.goto("http://127.0.0.1:" + PORT + "/index.html#workout", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__nn && document.getElementById("woSession"));
-  if ((await page.locator("#dLab").innerText()) !== "TODAY") throw new Error("did not open on today");
 
   const lists = await page.evaluate(() => {
     const ids = (p) => window.__nn.exIds(p);
     return { push: ids("push"), pull: ids("pull"), legs: ids("legs"), upper: ids("upper"), lower: ids("lower"), active: ids("active") };
   });
   for (const p of ["pull", "upper", "lower"]) {
-    if (!lists[p].includes("bodyweight-crunch")) throw new Error(p + " missing lying crunch");
-    if (lists[p].includes("cable-crunch")) throw new Error(p + " still prescribes cable crunch");
+    if (!lists[p].includes("bicycle-crunch")) throw new Error(p + " missing bicycle crunch");
+    if (lists[p].includes("cable-woodchoppers")) throw new Error(p + " still prescribes woodchoppers");
+    if (lists[p][lists[p].length - 1] !== "bicycle-crunch") throw new Error(p + " bicycle crunch is not in the woodchopper slot: " + lists[p].join(","));
+    if (lists[p][lists[p].indexOf("bicycle-crunch") - 1] !== "plank") throw new Error(p + " abs order changed: " + lists[p].join(","));
   }
   for (const p of ["push", "legs", "active"]) {
-    if (lists[p].includes("bodyweight-crunch") || lists[p].includes("cable-crunch")) throw new Error(p + " roster changed: " + lists[p].join(","));
+    if (lists[p].includes("bicycle-crunch") || lists[p].includes("cable-woodchoppers")) throw new Error(p + " roster changed: " + lists[p].join(","));
   }
-  if (lists.pull.filter((id) => id === "lying-leg-raise").length !== 1) throw new Error("lying leg raise missing from pull");
-  if (lists.pull.indexOf("hanging-leg-raises") >= 0) throw new Error("hanging leg raises still prescribed");
 
-  await page.evaluate(() => window.__nn.setW("2026-11-08"));
-  await page.waitForSelector("#woRoster .exc[data-id='bodyweight-crunch']");
+  await page.evaluate(() => window.__nn.setW("2026-11-18"));
+  await page.waitForSelector("#woRoster .exc[data-id='bicycle-crunch']");
   const card = await page.evaluate(() => {
     const roster = [...document.querySelectorAll("#woRoster .exc")].map((el) => el.dataset.id);
-    const crunch = document.querySelector("#woRoster .exc[data-id='bodyweight-crunch']");
-    const inputs = [...crunch.querySelectorAll("input")];
+    const bike = document.querySelector("#woRoster .exc[data-id='bicycle-crunch']");
+    const inputs = [...bike.querySelectorAll("input")];
     const body = document.getElementById("woBody").innerText;
-    const storedCable = (window.__nn.loadWo("2026-11-08").ex["cable-crunch"].s[0] || [])[0];
+    const storedWood = (window.__nn.loadWo("2026-11-18").ex["cable-woodchoppers"].s[0] || [])[0];
     return {
       roster,
-      text: crunch.innerText,
+      text: bike.innerText,
       fields: inputs.map((i) => i.dataset.f),
       values: inputs.map((i) => i.value),
       placeholders: inputs.map((i) => i.placeholder),
-      storedCable,
-      bodyHasCable: /Cable crunch|also logged|not in this list/i.test(body),
+      storedWood,
+      bodyHasWood: /Cable woodchopper|also logged|not in this list/i.test(body),
+      how: document.querySelector('#woRoster .how[data-cue="bicycle-crunch"]')?.textContent || "",
+      tgt: document.querySelector('#woRoster .tgt[data-tgt="bicycle-crunch"]')?.textContent || "",
       recorded: document.getElementById("woSession").innerText
     };
   });
   if (card.roster.join(",") !== lists.pull.join(",")) throw new Error("pull roster drifted");
-  if (!/Lying bodyweight crunch/.test(card.text) || !/Bodyweight/.test(card.text) || !/no added weight/i.test(card.text)) throw new Error("crunch label: " + card.text);
+  if (!/Bicycle crunch/.test(card.text) || !/Bodyweight/.test(card.text) || !/no added weight/i.test(card.text)) throw new Error("bicycle label: " + card.text);
+  if (!/3 x 15\/side|3 sets x 15\/side/.test(card.text)) throw new Error("missing 3x15/side prescription: " + card.text);
   if (card.fields.some((f) => f !== "1") || card.fields.length !== 3) throw new Error("expected 3 rep-only boxes, got " + JSON.stringify(card.fields));
-  if (card.values.some((v) => v !== "")) throw new Error("empty crunch inherited a number: " + card.values.join(","));
-  if (card.placeholders.some((v) => v === "80" || v === "75")) throw new Error("cable load reused as crunch hint: " + card.placeholders.join(","));
-  if (card.storedCable !== "80") throw new Error("old cable crunch was deleted: " + card.storedCable);
-  if (card.bodyHasCable) throw new Error("cable crunch was drawn on the pull list");
-  await page.locator("#woRoster .exc[data-id='bodyweight-crunch']").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(ART, "lying-bodyweight-crunch-iphone13.png") });
+  if (card.values.some((v) => v !== "")) throw new Error("empty bicycle inherited a number: " + card.values.join(","));
+  if (card.placeholders.some((v) => v === "40")) throw new Error("woodchopper load reused as bicycle hint: " + card.placeholders.join(","));
+  if (card.storedWood !== "40") throw new Error("old woodchopper log was deleted: " + card.storedWood);
+  if (card.bodyHasWood) throw new Error("woodchoppers were drawn on the pull list");
+  if (!/elbow toward the opposite knee/.test(card.how) || !/don't pull on your neck/.test(card.how)) throw new Error("cue: " + card.how);
+  if (card.tgt !== "Targets: Obliques and abs") throw new Error("targets: " + card.tgt);
+  await page.locator("#woRoster .exc[data-id='bicycle-crunch']").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(ART, "bicycle-crunch-iphone13.png") });
 
   await page.click("#woUnlock");
   await page.evaluate(() => {
-    const el = document.querySelector("#woRoster input[data-id='bodyweight-crunch'][data-s='0']");
+    const el = document.querySelector("#woRoster input[data-id='bicycle-crunch'][data-s='0']");
     el.value = "15";
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await page.waitForFunction(() => {
-    const w = JSON.parse(localStorage.getItem("nn-v1:wo:2026-11-08") || "{}");
-    const c = w.ex && w.ex["bodyweight-crunch"];
-    const old = w.ex && w.ex["cable-crunch"];
-    return !!(c && c.s && c.s[0] && c.s[0][1] === "15" && old && old.s[0][0] === "80");
+    const w = JSON.parse(localStorage.getItem("nn-v1:wo:2026-11-18") || "{}");
+    const c = w.ex && w.ex["bicycle-crunch"];
+    const old = w.ex && w.ex["cable-woodchoppers"];
+    return !!(c && c.s && c.s[0] && c.s[0][1] === "15" && old && old.s[0][0] === "40");
   });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__nn);
-  await page.evaluate(() => window.__nn.setW("2026-11-08"));
-  await page.waitForSelector("#woRoster input[data-id='bodyweight-crunch']");
+  await page.evaluate(() => window.__nn.setW("2026-11-18"));
+  await page.waitForSelector("#woRoster input[data-id='bicycle-crunch']");
   const after = await page.evaluate(() => {
-    const raw = localStorage.getItem("nn-v1:wo:2026-11-08");
+    const raw = localStorage.getItem("nn-v1:wo:2026-11-18");
     const w = raw ? JSON.parse(raw) : null;
-    const box = document.querySelector("#woRoster input[data-id='bodyweight-crunch'][data-s='0']");
+    const box = document.querySelector("#woRoster input[data-id='bicycle-crunch'][data-s='0']");
     return {
       reps: box ? box.value : null,
       keys: w && w.ex ? Object.keys(w.ex) : [],
-      cable: w && w.ex && w.ex["cable-crunch"] ? w.ex["cable-crunch"].s : null,
-      crunch: w && w.ex && w.ex["bodyweight-crunch"] ? w.ex["bodyweight-crunch"].s : null,
+      wood: w && w.ex && w.ex["cable-woodchoppers"] ? w.ex["cable-woodchoppers"].s : null,
+      bike: w && w.ex && w.ex["bicycle-crunch"] ? w.ex["bicycle-crunch"].s : null,
       date: document.getElementById("dSub") ? document.getElementById("dSub").dataset.date : null
     };
   });
-  if (after.reps !== "15" || after.date !== "2026-11-08") throw new Error("reload lost the new crunch " + JSON.stringify(after));
-  if (!after.cable || after.cable[0][0] !== "80" || (after.crunch[0] && after.crunch[0][0])) throw new Error("cable log was rewritten " + JSON.stringify(after));
+  if (after.reps !== "15" || after.date !== "2026-11-18") throw new Error("reload lost the new bicycle " + JSON.stringify(after));
+  if (!after.wood || after.wood[0][0] !== "40" || (after.bike[0] && after.bike[0][0])) throw new Error("woodchopper log was rewritten " + JSON.stringify(after));
 
   await page.locator('.pchip[data-p="upper"]').click();
   await page.waitForFunction(() => document.getElementById("dSub").dataset.preview === "upper");
@@ -147,14 +154,14 @@ async function main() {
     recorded: document.getElementById("woSession").innerText,
     roster: [...document.querySelectorAll("#woRoster .exc")].map((el) => el.dataset.id).join(","),
     want: window.__nn.exIds("upper").join(","),
-    crunch: document.querySelector("#woRoster input[data-id='bodyweight-crunch'][data-s='0']").value,
-    cableOnScreen: !!document.querySelector("#woRoster [data-id='cable-crunch']"),
-    cableStored: (window.__nn.loadWo("2026-11-08").ex["cable-crunch"].s[0] || [])[0],
+    bike: document.querySelector("#woRoster input[data-id='bicycle-crunch'][data-s='0']").value,
+    woodOnScreen: !!document.querySelector("#woRoster [data-id='cable-woodchoppers']"),
+    woodStored: (window.__nn.loadWo("2026-11-18").ex["cable-woodchoppers"].s[0] || [])[0],
     off: /also logged|not in this list/i.test(document.getElementById("woBody").innerText)
   }));
   if (!/Recorded session:\s*Pull \+ Abs/.test(upper.recorded)) throw new Error("preview relabeled " + upper.recorded);
-  if (upper.roster !== upper.want || !upper.roster.includes("bodyweight-crunch") || upper.roster.includes("cable-crunch")) throw new Error("upper roster " + upper.roster);
-  if (upper.crunch !== "15" || upper.cableStored !== "80" || upper.cableOnScreen || upper.off) throw new Error("preview mixed values " + JSON.stringify(upper));
+  if (upper.roster !== upper.want || !upper.roster.includes("bicycle-crunch") || upper.roster.includes("cable-woodchoppers")) throw new Error("upper roster " + upper.roster);
+  if (upper.bike !== "15" || upper.woodStored !== "40" || upper.woodOnScreen || upper.off) throw new Error("preview mixed values " + JSON.stringify(upper));
 
   const contextB = await browser.newContext({ ...devices["iPhone 13"] });
   await contextB.route("https://api.npoint.io/**", async (route) => {
@@ -173,14 +180,14 @@ async function main() {
   });
   await pageB.goto("http://127.0.0.1:" + PORT + "/index.html#workout", { waitUntil: "domcontentloaded" });
   await pageB.waitForFunction(() => {
-    try { return JSON.parse(localStorage.getItem("nn-v1:wo:2026-11-08")).ex["cable-crunch"]; } catch (e) { return false; }
+    try { return JSON.parse(localStorage.getItem("nn-v1:wo:2026-11-18")).ex["cable-woodchoppers"]; } catch (e) { return false; }
   });
-  const synced = await pageB.evaluate(() => JSON.parse(localStorage.getItem("nn-v1:wo:2026-11-08")).ex);
-  if (synced["cable-crunch"].s[0][0] !== "80" || synced["bodyweight-crunch"].s[0][1] !== "15") throw new Error("sync dropped a crunch log");
+  const synced = await pageB.evaluate(() => JSON.parse(localStorage.getItem("nn-v1:wo:2026-11-18")).ex);
+  if (synced["cable-woodchoppers"].s[0][0] !== "40" || synced["bicycle-crunch"].s[0][1] !== "15") throw new Error("sync dropped a woodchopper or bicycle log");
   if (synced["lat-pulldown"].s[0][0] !== "40") throw new Error("sync dropped another exercise");
 
   if (errors.length) throw new Error(errors.join("\n"));
-  console.log(JSON.stringify({ ok: true, version: "2026.10.31-41", sessions: ["pull", "upper", "lower"], sets: 3, reps: "12-20" }));
+  console.log(JSON.stringify({ ok: true, version: "2026.10.31-41", sessions: ["pull", "upper", "lower"], sets: 3, reps: "15/side" }));
   await browser.close();
   server.close();
 }

@@ -2,14 +2,19 @@
 """Nightly next-session helper. Same rule as the workout tab in index.html.
 
 Rotation (actual logged sessions only, never a routine preview):
-  Push -> Pull + Abs -> Legs -> active rest -> Upper + Abs -> Lower + Abs -> rest -> Push
+  Push -> Pull -> Legs + Abs -> active rest -> Upper -> Lower + Abs -> rest -> Push
 
 A strength day advances to the session after it. A missed lift carries to the next
 lifting day (Tue–Fri and Sunday). A pending active-rest or rest slot is used up when
 a Monday or Saturday passes with no lift, and is parked onto the coming Mon/Sat when
 the next rotation slot is rest but the day is a lifting day. In a steady week that
-is Mon Rest, Tue Push, Wed Pull + Abs, Thu Legs, Fri Upper + Abs, Sat Active rest,
+is Mon Rest, Tue Push, Wed Pull, Thu Legs + Abs, Fri Upper, Sat Active rest,
 Sun Lower + Abs.
+
+v2026.12.06-46:
+  Abs moved off Pull and Upper onto Legs + Abs and Lower + Abs (slow leg raise + weighted
+  cable crunch, plank and bicycle crunch optional). Rotation order is unchanged.
+  Any abs id still credits Pull, Upper and Lower so old logs keep their label.
 
 v2026.10.31-36:
   Park rest and active rest on Monday and Saturday. Recommend the next lift on
@@ -35,22 +40,24 @@ import json
 import sys
 from datetime import datetime, timedelta
 
-ABS = ["lying-leg-raise", "bodyweight-crunch", "plank", "bicycle-crunch"]
-# cable-crunch, hanging-leg-raises, and cable-woodchoppers are no longer prescribed. They still count toward abs sessions so old logs do not change the rotation.
+ABS = ["lying-leg-raise", "cable-crunch", "plank", "bicycle-crunch"]
+# Every abs id ever prescribed. v46 moved abs off Pull and Upper; these still credit Pull, Upper and Lower so old logs do not change the rotation.
+ABS_ALL = ["lying-leg-raise", "bodyweight-crunch", "plank", "bicycle-crunch", "cable-crunch", "hanging-leg-raises", "cable-woodchoppers"]
+ABS_HIST = ("pull", "upper", "lower")
 # db-curl and superset-db-curl are no longer prescribed (replaced by cable-bar-curl). They still count toward Pull and Upper so old logs do not change the rotation.
 # Strength ids only. Steps and the incline walk are active rest, not a lift.
 PLANS = {
-    "push": ["incline-db-press", "smith-flat-press", "seated-db-shoulder-press", "lateral-raises", "rope-pushdown", "overhead-triceps-extension", "cable-reverse-fly"],
-    "pull": ["lat-pulldown", "chest-supported-row", "seated-cable-row", "face-pulls", "lateral-raises", "cable-bar-curl", "hammer-curl"] + ABS,
-    "legs": ["smith-squat", "romanian-deadlift", "heels-elevated-goblet-squat", "cable-leg-curl", "smith-calf-raise"],
-    "upper": ["smith-incline-press", "lat-pulldown", "lateral-raises", "cable-reverse-fly", "superset-cable-bar-curl", "superset-rope-pushdown", "incline-db-curl", "overhead-triceps-extension"] + ABS,
+    "push": ["incline-db-press", "cable-lateral-raise", "smith-flat-press", "cable-pec-fly", "seated-db-shoulder-press", "lateral-raises", "cable-reverse-fly", "rope-pushdown", "overhead-triceps-extension"],
+    "pull": ["lat-pulldown", "chest-supported-row", "lateral-raises", "seated-cable-row", "face-pulls", "cable-lateral-raise", "cable-bar-curl", "hammer-curl"],
+    "legs": ["smith-squat", "romanian-deadlift", "heels-elevated-goblet-squat", "cable-leg-curl", "smith-calf-raise"] + ABS,
+    "upper": ["smith-incline-press", "lat-pulldown", "low-high-cable-fly", "lateral-raises", "cable-reverse-fly", "superset-cable-bar-curl", "superset-rope-pushdown", "incline-db-curl", "overhead-triceps-extension"],
     "lower": ["bulgarian-split-squat", "hip-thrust", "cable-leg-extension", "cable-leg-curl", "lateral-raises"] + ABS,
     "active": [],
 }
 PLAN_ORDER = ["push", "pull", "legs", "upper", "lower", "active"]
 ROT = ["push", "pull", "legs", "active", "upper", "lower", "none"]
 SUGGEST = ["lower", "none", "push", "pull", "legs", "upper", "active"]  # Sun..Sat, only when there is no history
-NAMES = {"push": "Push", "pull": "Pull + Abs", "legs": "Legs", "upper": "Upper + Abs", "lower": "Lower + Abs", "active": "Active rest", "none": "Rest"}
+NAMES = {"push": "Push", "pull": "Pull", "legs": "Legs + Abs", "upper": "Upper", "lower": "Lower + Abs", "active": "Active rest", "none": "Rest"}
 
 
 def plan_name(pid):
@@ -137,19 +144,17 @@ def infer_session(w):
     if not ids:
         return "active" if did_active(w) else None
     def sc(p):
-        have = set(ids)
-        m = sum(1 for e in PLANS[p] if e in have)
-        if p in ("pull", "upper", "lower"):
-            if "cable-crunch" in have:
+        own = PLANS[p]
+        m = 0
+        for i in ids:
+            if i in own:
                 m += 1
-            if "hanging-leg-raises" in have:
+            elif p in ABS_HIST and i in ABS_ALL:
                 m += 1
-            if "cable-woodchoppers" in have:
+            elif p == "pull" and i == "db-curl":
                 m += 1
-        if p == "pull" and "db-curl" in have:
-            m += 1
-        if p == "upper" and "superset-db-curl" in have:
-            m += 1
+            elif p == "upper" and i == "superset-db-curl":
+                m += 1
         return m
     best, bs, tie = None, 0, False
     for p in PLAN_ORDER:
@@ -486,7 +491,7 @@ def self_test():
     # Date split: 5 Legs + 7 Upper on one day infers Upper (the sets are really there).
     # Moving the Upper-only ids off that day, then perfFix on each day, resolves it.
     # v30 already trusts perfFix, so the same split works there too. Sets are copied, not dropped.
-    upper_ids = ["smith-incline-press", "lat-pulldown", "lateral-raises", "cable-reverse-fly", "superset-cable-bar-curl", "superset-rope-pushdown", "bicycle-crunch"]
+    upper_ids = ["smith-incline-press", "lat-pulldown", "lateral-raises", "cable-reverse-fly", "superset-cable-bar-curl", "superset-rope-pushdown", "low-high-cable-fly"]
     legs_ids = ["smith-squat", "romanian-deadlift", "heels-elevated-goblet-squat", "cable-leg-curl", "smith-calf-raise"]
     mixed = {"plan": "upper", "perf": "upper", "perfAt": 3, "done": False, "ex": {}}
     for eid in upper_ids + legs_ids:
@@ -506,22 +511,35 @@ def self_test():
     locked["perf"], locked["plan"], locked["perfFix"] = "legs", "legs", True
     assert performed_on("2026-11-06", locked) == "legs"
     assert set(locked["ex"]) == set(upper_ids + legs_ids)
-    assert "lying-leg-raise" in PLANS["pull"] and "lying-leg-raise" in PLANS["upper"] and "lying-leg-raise" in PLANS["lower"]
-    assert "lying-leg-raise" not in PLANS["push"] and "lying-leg-raise" not in PLANS["legs"] and "lying-leg-raise" not in PLANS["active"]
-    assert "hanging-leg-raises" not in PLANS["pull"] and "hanging-leg-raises" not in PLANS["upper"] and "hanging-leg-raises" not in PLANS["lower"]
+    # v46: abs live on Legs + Abs and Lower + Abs only.
+    for a in ABS:
+        assert a in PLANS["legs"] and a in PLANS["lower"], a
+        assert a not in PLANS["pull"] and a not in PLANS["upper"] and a not in PLANS["push"] and a not in PLANS["active"], a
+    assert "bodyweight-crunch" not in [i for p in PLANS.values() for i in p]
+    assert "hanging-leg-raises" not in [i for p in PLANS.values() for i in p]
     assert infer_session({"ex": {"chest-supported-row": {"s": [["40", "8"]], "d": True}, "hanging-leg-raises": {"s": [[None, "12"]], "d": True}}}) == "pull"
-    assert "bodyweight-crunch" in PLANS["pull"] and "bodyweight-crunch" in PLANS["upper"] and "bodyweight-crunch" in PLANS["lower"]
-    assert "bodyweight-crunch" not in PLANS["push"] and "bodyweight-crunch" not in PLANS["legs"] and "bodyweight-crunch" not in PLANS["active"]
-    assert "cable-crunch" not in PLANS["pull"] and "cable-crunch" not in PLANS["upper"] and "cable-crunch" not in PLANS["lower"]
     tight = {"ex": {"chest-supported-row": {"s": [["40", "8"]], "d": True}, "cable-crunch": {"s": [["50", "12"]], "d": True}}}
     assert infer_session(tight) == "pull"
     assert infer_session({"ex": {"cable-crunch": {"s": [["50", "12"]], "d": True}}}) is None
-    assert "bicycle-crunch" in PLANS["pull"] and "bicycle-crunch" in PLANS["upper"] and "bicycle-crunch" in PLANS["lower"]
-    assert "bicycle-crunch" not in PLANS["push"] and "bicycle-crunch" not in PLANS["legs"] and "bicycle-crunch" not in PLANS["active"]
-    assert "cable-woodchoppers" not in PLANS["pull"] and "cable-woodchoppers" not in PLANS["upper"] and "cable-woodchoppers" not in PLANS["lower"]
     wood = {"ex": {"chest-supported-row": {"s": [["40", "8"]], "d": True}, "cable-woodchoppers": {"s": [["40", "12"]], "d": True}}}
     assert infer_session(wood) == "pull"
     assert infer_session({"ex": {"cable-woodchoppers": {"s": [["40", "12"]], "d": True}}}) is None
+    # Old Pull/Upper/Lower days that logged abs keep their label.
+    bw = lambda r: {"s": [[None, str(r)]], "d": True}
+    old_pull_abs = {"ex": {"lat-pulldown": {"s": [["240", "5"]], "d": True}, "chest-supported-row": {"s": [["45", "10"]], "d": True}, "seated-cable-row": {"s": [["180", "10"]], "d": True}, "face-pulls": {"s": [["80", "15"]], "d": True}, "lateral-raises": {"s": [["25", "15"]], "d": True}, "hammer-curl": {"s": [["30", "7"]], "d": True}, "cable-bar-curl": {"s": [["80", "10"]], "d": True}, "lying-leg-raise": bw(15), "bodyweight-crunch": bw(12)}}
+    assert infer_session(old_pull_abs) == "pull"
+    old_lower_abs = {"ex": {"bulgarian-split-squat": {"s": [["25", "10"]], "d": True}, "cable-leg-extension": {"s": [["70", "8"]], "d": True}, "cable-leg-curl": {"s": [["50", "12"]], "d": True}, "lateral-raises": {"s": [["25", "8"]], "d": True}, "lying-leg-raise": bw(15), "bodyweight-crunch": bw(12), "bicycle-crunch": bw(12)}}
+    assert infer_session(old_lower_abs) == "lower"
+    # New v46 sessions.
+    new_legs = {"ex": {i: {"s": [["50", "10"]], "d": True} for i in ["smith-squat", "romanian-deadlift", "heels-elevated-goblet-squat", "cable-leg-curl", "smith-calf-raise", "cable-crunch"]}}
+    new_legs["ex"]["lying-leg-raise"] = bw(12)
+    assert infer_session(new_legs) == "legs"
+    new_push = {"ex": {i: {"s": [["20", "12"]], "d": True} for i in PLANS["push"]}}
+    assert infer_session(new_push) == "push"
+    new_pull = {"ex": {i: {"s": [["20", "12"]], "d": True} for i in PLANS["pull"]}}
+    assert infer_session(new_pull) == "pull"
+    new_upper = {"ex": {i: {"s": [["20", "12"]], "d": True} for i in PLANS["upper"]}}
+    assert infer_session(new_upper) == "upper"
     assert "db-curl" not in PLANS["pull"] and "cable-bar-curl" in PLANS["pull"]
     assert "superset-db-curl" not in PLANS["upper"] and "superset-cable-bar-curl" in PLANS["upper"]
     # Old logs that used dumbbell curls still infer the same session.

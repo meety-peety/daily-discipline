@@ -182,8 +182,8 @@ async function main() {
   if (opened.also.includes("Smith machine incline press")) throw new Error("off-list exercise still drawn on the routine");
   const friStored = await page.evaluate(() => window.__nn.loadWo("2026-11-06").ex);
   if (!friStored["smith-incline-press"] || !friStored["smith-squat"]) throw new Error("hiding the off-list section deleted stored sets");
-  if (opened.done.includes("/11")) throw new Error("done bar switched to Upper+Abs: " + opened.done);
-  if (!opened.done.includes("/6")) throw new Error("expected legs counter /6: " + opened.done);
+  if (opened.done.includes("/9")) throw new Error("done bar switched to Upper+Abs: " + opened.done);
+  if (!opened.done.includes("/8")) throw new Error("expected legs counter /8 (v46: 6 lifts/walk + 2 abs): " + opened.done);
   if (!opened.fri || !opened.fri.includes("Legs")) throw new Error("week list: " + opened.fri);
   const sched = await page.evaluate(() => ({
     today: window.__nn.rotInfo("2026-11-07").next,
@@ -214,7 +214,7 @@ async function main() {
     hist: [...document.querySelectorAll("#woHist .exc")].map((el) => el.dataset.id)
   }));
   if (browsed.session !== "legs" || !/Recorded session:\s*Legs/.test(browsed.text)) throw new Error("browse relabeled: " + JSON.stringify(browsed));
-  if (!/Upper \+ Abs/.test(browsed.viewing) || !/preview/i.test(browsed.viewing)) throw new Error("viewing label: " + browsed.viewing);
+  if (!/Upper/.test(browsed.viewing) || !/preview/i.test(browsed.viewing)) throw new Error("viewing label: " + browsed.viewing);
   if (browsed.squatStored !== "100" || browsed.squatOnScreen) throw new Error("Upper view showed or dropped Legs sets");
   const upperIds = await page.evaluate(() => window.__nn.exIds("upper"));
   if (browsed.roster.join(",") !== upperIds.join(",")) throw new Error("Upper preview roster changed: " + browsed.roster.join(","));
@@ -231,7 +231,7 @@ async function main() {
   await page.click("#dPrev");
   await page.waitForFunction(() => document.getElementById("dSub").dataset.session === "pull" && document.getElementById("dSub").dataset.preview === "");
   const pullText = await page.locator("#woSession").innerText();
-  if (!/Recorded session:\s*Pull \+ Abs/.test(pullText)) throw new Error("Nov 5 " + pullText);
+  if (!/Recorded session:\s*Pull\b/.test(pullText)) throw new Error("Nov 5 " + pullText);
   await page.click("#dNext");
   await page.waitForFunction(() => document.getElementById("dSub").dataset.session === "legs");
   const squatBack = await page.locator('input[data-id="smith-squat"][data-s="0"][data-f="0"]').inputValue();
@@ -324,7 +324,7 @@ async function main() {
       perf: w.perf, fix: w.perfFix, ex: JSON.stringify(w.ex)
     };
   });
-  if (!/Recorded session:\s*Upper \+ Abs/.test(corrected.label)) throw new Error("correction label " + corrected.label);
+  if (!/Recorded session:\s*Upper\b/.test(corrected.label)) throw new Error("correction label " + corrected.label);
   if (corrected.squat !== "100" || corrected.incline !== "40" || corrected.squatOnScreen) throw new Error("correction changed what is stored or drawn " + JSON.stringify(corrected));
   if (/also logged/i.test(corrected.body) || /not in this list/i.test(corrected.body)) throw new Error("off-list section returned");
   if (corrected.ex !== exBefore) throw new Error("correction mutated ex");

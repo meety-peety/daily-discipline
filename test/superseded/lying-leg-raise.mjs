@@ -10,7 +10,7 @@ import path from "path";
 
 const require = createRequire("/tmp/pw/node_modules/playwright/package.json");
 const { chromium, devices } = require("playwright");
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const ART = "/opt/cursor/artifacts";
 const PORT = 8769;
 const LIVE = "https://api.npoint.io/84f3d4b3816e2dc69b41";

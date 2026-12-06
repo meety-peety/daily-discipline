@@ -649,6 +649,8 @@ h2,.sec,.sub,.drg,.fsec{font-family:var(--fc);font-size:14px;font-weight:700;let
 #p-workout .best{font-size:12px;line-height:1.3;color:#9aa6ae;margin-top:2px}
 .wlog{margin:6px 0 0 4px;font-size:12.5px;line-height:1.3;font-weight:600;color:#ffd27a}
 .how{margin:4px 2px 0 4px;font-size:13px;line-height:1.35;color:#d5dee4}
+.wsnote{margin:2px 2px 10px;padding:8px 10px;border-radius:10px;background:rgba(0,147,231,.10);font-size:13px;line-height:1.4;color:#d5dee4}.wsnote b{color:#6cc3f5}
+.eqp.optx{background:rgba(255,255,255,.06);color:#9aa5ad}
 .tgt{margin:1px 2px 0 4px;font-size:12.5px;line-height:1.3;color:#9ec8e6}
 #p-workout .rest{padding:10px 12px;margin-top:6px;font-size:14px}
 #p-workout .sub{margin:8px 0 4px}
@@ -840,7 +842,7 @@ h2,.sec,.sub,.drg,.fsec{font-family:var(--fc);font-size:14px;font-weight:700;let
 <script>
 // ==== APP VERSION: on EVERY deploy bump APP_VERSION here AND "v" in version.json to the same new value (e.g. 2026.10.31-2). ====
 // The app compares them on open / when it comes back to the foreground and reloads itself once if they differ (fixes stale iPhone Home Screen copies).
-var APP_VERSION="2026.11.30-45";
+var APP_VERSION="2026.12.06-46";
 // ==== CLOUD SYNC: zero setup. Every device syncs all nn-v1:* keys with one public no-auth JSON bin (npoint.io). No tokens/keys anywhere.
 // The bin URL is effectively a shared secret in public code (owner accepted: no sensitive data). Set to null to turn sync off.
 var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
@@ -851,7 +853,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     ["Zero sugar, zero alcohol","No sweets, juice, pop, desserts or drinks"],
     ["4 L water","Finish 2 L before lunch"],
     ["8,000+ steps","Walk after meals and on calls"],
-    ["Train (5 days/week)","Push, Pull, Legs, Upper, Lower + abs 3x"],
+    ["Train (5 days/week)","Push, Pull, Legs + Abs, Upper, Lower + Abs"],
     ["Supplements","Fish oil, CoQ10, multivitamin, 5 g creatine"],
     ["7+ hours sleep","In bed by 12, up by 8"],
     ["Self-improvement","Watch/read something on business & mindset"],
@@ -899,23 +901,27 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     bw:"Bodyweight: log reps only (no weight)",plank:"Bodyweight: log seconds (ab wheel: reps)",plank2:"Bodyweight: log seconds held",
     tread:"Treadmill: log minutes (no weight)",steps:"Tick when you hit 10k steps (no weight)"};
   // [id (kept stable so history carries over), name, sets, reps, equipment, note]
-  // cable-crunch, hanging-leg-raises, and cable-woodchoppers stay separate retired ids so old logs are not relabeled.
-  var ABS=[["lying-leg-raise","Lying leg raises",3,"12-20","bw","bodyweight, no added weight"],["bodyweight-crunch","Lying bodyweight crunch",3,"12-20","bw","lying on your back, no added weight, controlled reps"],["plank","Plank",3,"45s","plank2"],["bicycle-crunch","Bicycle crunch",3,"15/side","bw","bodyweight, no added weight, 15 reps per side"]];
+  // hanging-leg-raises, cable-woodchoppers and (v46) bodyweight-crunch stay separate retired ids so old logs are not relabeled.
+  // cable-crunch came back in v46 as the weighted abs exercise (same id, so its old logs carry over).
+  // v46: abs moved off Pull and Upper onto Legs + Abs and Lower + Abs. 2 exercises x 4 sets (~12 min). Plank and bicycle crunch stay as optional extras.
+  // e[7]=1 marks an optional exercise: shown and loggable, but not needed for the session to count as complete.
+  var ABS=[["lying-leg-raise","Slow leg raise",4,"10-15","bw","3 s down, lower back pressed into the floor · superset with cable crunch · once 4x15 is easy, do them hanging"],["cable-crunch","Weighted cable crunch",4,"10-15","cable","rope on a high pulley, kneel, crunch ribs to hips · add stack weight when you hit 15"],["plank","Plank",2,"45s","plank2","optional extra, only if you have time",null,1],["bicycle-crunch","Bicycle crunch",2,"15/side","bw","optional extra · 15 reps per side",null,1]];
   var WALK=["incline-walk","Incline walk",1,"15-20 min","tread","10-12% incline, ~5 km/h"];
+  var WALK_OPT=["incline-walk","Incline walk",1,"15-20 min","tread","optional, after lifting if time allows · your daily steps already cover cardio",null,1];
   var PLANS={
-    push:{n:"Push",x:[["incline-db-press","Incline dumbbell press",4,"8-10","db"],["smith-flat-press","Smith machine flat press",4,"8-10","smith","start ~50 lbs plates"],["seated-db-shoulder-press","Seated dumbbell shoulder press",3,"8-10","db"],["lateral-raises","Lateral raises",4,"12-15","db","light and slow, 3 s down"],["rope-pushdown","Rope pushdown",4,"12","cable"],["overhead-triceps-extension","Overhead cable triceps extension",3,"12","cable"],["cable-reverse-fly","Cable reverse fly",3,"15","cable","handles/ankle straps at shoulder height · start 10 lbs stack"],WALK]},
-    pull:{n:"Pull + Abs",abs:1,x:[["lat-pulldown","Lat pulldown",4,"8-10","cable"],["chest-supported-row","Chest-supported dumbbell row",4,"8-10","db"],["seated-cable-row","Seated cable row",3,"10-12","cable"],["face-pulls","Face pulls",3,"15","cable"],["lateral-raises","Lateral raises",3,"12-15","db","light and slow, 3 s down"],["cable-bar-curl","Cable bar curl",4,"10-12","cable","low pulley, straight or EZ bar · keep elbows locked at sides"],["hammer-curl","Hammer curl",3,"12","db"]]},
-    legs:{n:"Legs",x:[["smith-squat","Smith machine squat",4,"6-8","smith","start ~50 lbs plates"],["romanian-deadlift","Romanian deadlift",3,"8-10","bb"],["heels-elevated-goblet-squat","Heels-elevated dumbbell goblet squat",2,"10-12","db1","quad focus, heels on a small plate · start 40–50 lb dumbbell"],["cable-leg-curl","Cable leg curl",2,"12","cable1","ankle strap, curl heel to glute · start 20–30 lbs stack","each leg"],["smith-calf-raise","Smith machine standing calf raise",3,"15","smith","toes on a plate · start ~70 lbs plates"],WALK]},
-    upper:{n:"Upper + Abs",abs:1,x:[["smith-incline-press","Smith machine incline press",4,"8-12","smith","bench at 30° · start ~50 lbs plates"],["lat-pulldown","Lat pulldown",3,"10","cable"],["lateral-raises","Lateral raises",4,"12-15","db","light and slow, 3 s down"],["cable-reverse-fly","Cable reverse fly",3,"15","cable","handles/ankle straps at shoulder height · start 10 lbs stack"],["superset-cable-bar-curl","Cable bar curl (superset)",4,"12","cable","low pulley straight/EZ bar · back to back with rope pushdown, no rest"],["superset-rope-pushdown","Rope pushdown (superset)",4,"12","cable","back to back, no rest"],["incline-db-curl","Incline dumbbell curl",2,"10-12","db","bench at 45–60°, arms hang straight down · biceps long head"],["overhead-triceps-extension","Overhead cable triceps extension",2,"12","cable","full stretch behind the head · triceps long head"],WALK]},
-    lower:{n:"Lower + Abs",abs:1,x:[["bulgarian-split-squat","Bulgarian split squat",2,"10/leg","db"],["hip-thrust","Hip thrust",2,"10","hip"],["cable-leg-extension","Cable leg extension",2,"12","cable1","ankle strap, seated on bench facing away from the stack, extend knee to straight · start 25–30 lbs stack","each leg"],["cable-leg-curl","Cable leg curl",2,"12","cable1","ankle strap, curl heel to glute · start 20–30 lbs stack","each leg"],["lateral-raises","Lateral raises",2,"12-15","db","light and slow, 3 s down"]]},
+    push:{n:"Push",t:"≈ 70–80 min",x:[["incline-db-press","Incline dumbbell press",3,"8-10","db","A1 · superset with cable lateral raise"],["cable-lateral-raise","Cable lateral raise",3,"12-15","cableside","A2 · straight after each incline press set · one arm at a time, cable at hand height","each arm"],["smith-flat-press","Smith machine flat press",4,"8-10","smith","start ~50 lbs plates"],["cable-pec-fly","Cable fly or pec-deck",3,"12-15","machine","slight elbow bend, squeeze 1 s at the middle · log the stack weight"],["seated-db-shoulder-press","Seated dumbbell shoulder press",3,"8-10","db"],["lateral-raises","Lateral raises",4,"12-15","db","B1 · superset with reverse fly · light and slow, 3 s down"],["cable-reverse-fly","Cable reverse fly",3,"15","cable","B2 · handles/ankle straps at shoulder height"],["rope-pushdown","Rope pushdown",4,"12","cable","C1 · back to back with overhead extension, 60 s rest"],["overhead-triceps-extension","Overhead cable triceps extension",3,"12","cable","C2 · full stretch behind the head · triceps long head"],WALK_OPT]},
+    pull:{n:"Pull",t:"≈ 60–70 min",x:[["lat-pulldown","Lat pulldown",4,"8-10","cable"],["chest-supported-row","Chest-supported dumbbell row",3,"8-10","db","A1 · superset with lateral raises"],["lateral-raises","Lateral raises",3,"12-15","db","A2 · light and slow, 3 s down"],["seated-cable-row","Seated cable row",3,"10-12","cable"],["face-pulls","Face pulls",3,"15","cable","B1 · superset with cable lateral raise"],["cable-lateral-raise","Cable lateral raise",3,"12-15","cableside","B2 · one arm at a time, cable at hand height","each arm"],["cable-bar-curl","Cable bar curl",4,"10-12","cable","low pulley, straight or EZ bar · keep elbows locked at sides"],["hammer-curl","Hammer curl",3,"12","db"]]},
+    legs:{n:"Legs + Abs",abs:1,t:"≈ 55–60 min (+15 min walk)",x:[["smith-squat","Smith machine squat",4,"6-8","smith","start ~50 lbs plates"],["romanian-deadlift","Romanian deadlift",3,"8-10","bb"],["heels-elevated-goblet-squat","Heels-elevated dumbbell goblet squat",2,"10-12","db1","quad focus, heels on a small plate · start 40–50 lb dumbbell"],["cable-leg-curl","Cable leg curl",2,"12","cable1","ankle strap, curl heel to glute · start 20–30 lbs stack","each leg"],["smith-calf-raise","Smith machine standing calf raise",3,"15","smith","toes on a plate · start ~70 lbs plates"],WALK]},
+    upper:{n:"Upper",t:"≈ 70–80 min",x:[["smith-incline-press","Smith machine incline press",4,"8-10","smith","bench at 30° · add 5 lb at a time: 75 for 4x8 before you go to 80"],["lat-pulldown","Lat pulldown",3,"10","cable"],["low-high-cable-fly","Low-to-high cable fly",3,"12-15","cable","upper chest · handles low, sweep up and in to chin height, squeeze 1 s"],["lateral-raises","Lateral raises",4,"12-15","db","A1 · superset with reverse fly · light and slow, 3 s down"],["cable-reverse-fly","Cable reverse fly",3,"15","cable","A2 · handles/ankle straps at shoulder height"],["superset-cable-bar-curl","Cable bar curl (superset)",4,"12","cable","B1 · low pulley straight/EZ bar · back to back with rope pushdown, no rest"],["superset-rope-pushdown","Rope pushdown (superset)",4,"12","cable","B2 · back to back, no rest"],["incline-db-curl","Incline dumbbell curl",3,"10-12","db","C1 · superset with overhead extension · bench at 45–60°, arms hang straight down · biceps long head"],["overhead-triceps-extension","Overhead cable triceps extension",3,"12","cable","C2 · full stretch behind the head · triceps long head"],WALK_OPT]},
+    lower:{n:"Lower + Abs",abs:1,t:"≈ 50–55 min",x:[["bulgarian-split-squat","Bulgarian split squat",2,"10/leg","db"],["hip-thrust","Hip thrust",3,"10","hip"],["cable-leg-extension","Cable leg extension",2,"12","cable1","ankle strap, seated on bench facing away from the stack, extend knee to straight · start 25–30 lbs stack","each leg"],["cable-leg-curl","Cable leg curl",3,"12","cable1","ankle strap, curl heel to glute · start 20–30 lbs stack","each leg"],["lateral-raises","Lateral raises",2,"12-15","db","light and slow, 3 s down"]]},
     active:{n:"Active rest",x:[["steps","Steps",0,"10k","steps"],["incline-walk","Incline walk",1,"30 min","tread"]]},
     // retired exercises: not in any day's plan, kept so their logged history still shows in Trends
-    retired:{n:"Retired",x:[["leg-curl","Leg curl",3,"12","machine"],["leg-extension","Leg extension",3,"12","machine"],["squat-hack-squat","Barbell squat or hack squat",4,"6-8","squat"],["leg-press","Leg press",3,"10-12","plates"],["calf-raises","Calf raises",4,"15","machine"],["machine-flat-bench-press","Flat bench press",3,"8-10","bbm"],["incline-press","Incline barbell press",3,"8-10","bb"],["rear-delt-fly","Rear delt fly",3,"15","rdf"],["ab-wheel-or-plank","Ab wheel or plank",3,"45s","plank"],["cable-crunch","Cable crunch",3,"12-15","cable"],["hanging-leg-raises","Hanging leg raises",3,"10-15","bw"],["cable-woodchoppers","Cable woodchoppers",3,"12/side","cableside"],["db-curl","Dumbbell curl",4,"10-12","db"],["superset-db-curl","Dumbbell curl (superset)",4,"12","db"]]}
+    retired:{n:"Retired",x:[["leg-curl","Leg curl",3,"12","machine"],["leg-extension","Leg extension",3,"12","machine"],["squat-hack-squat","Barbell squat or hack squat",4,"6-8","squat"],["leg-press","Leg press",3,"10-12","plates"],["calf-raises","Calf raises",4,"15","machine"],["machine-flat-bench-press","Flat bench press",3,"8-10","bbm"],["incline-press","Incline barbell press",3,"8-10","bb"],["rear-delt-fly","Rear delt fly",3,"15","rdf"],["ab-wheel-or-plank","Ab wheel or plank",3,"45s","plank"],["bodyweight-crunch","Lying bodyweight crunch",3,"12-20","bw","lying on your back, no added weight, controlled reps"],["hanging-leg-raises","Hanging leg raises",3,"10-15","bw"],["cable-woodchoppers","Cable woodchoppers",3,"12/side","cableside"],["db-curl","Dumbbell curl",4,"10-12","db"],["superset-db-curl","Dumbbell curl (superset)",4,"12","db"]]}
   };
   // old exercise ids -> new ids (old data is read under the new name; nothing is deleted)
   var ALIAS={"lat-pulldown-pull-ups":"lat-pulldown","superset-curls-pushdowns":"superset-db-curl"};
   var PLAN_ORDER=["push","pull","legs","upper","lower","active"];
-  // Sun..Sat, only when a day has no workout history. Steady week: Lower, Rest, Push, Pull + Abs, Legs, Upper + Abs, Active rest.
+  // Sun..Sat, only when a day has no workout history. Steady week: Lower + Abs, Rest, Push, Pull, Legs + Abs, Upper, Active rest.
   var SUGGEST=["lower","none","push","pull","legs","upper","active"];
   function exList(pid){
     var p=PLANS[pid]; if(!p)return [];
@@ -923,7 +929,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
       var q=EQ[e[4]], kind=q.kind||"w", timed=kind==="min"||kind==="chk";
       var short=timed?e[3]:e[2]+" x "+e[3]+(e[6]?" "+e[6]:"");
       var full=timed?e[3]:e[2]+" sets x "+e[3]+(kind==="sec"?"":" reps")+(e[6]?" "+e[6]:"");
-        return {id:e[0],name:e[1],kind:kind,n:kind==="chk"?0:e[2],reps:String(e[3]||""),eq:q,note:e[5]||"",wl:WLOG[e[4]]||"",
+        return {id:e[0],name:e[1],opt:!!e[7],kind:kind,n:kind==="chk"?0:e[2],reps:String(e[3]||""),eq:q,note:e[5]||"",wl:WLOG[e[4]]||"",
         target:short+" · "+q.tag+(e[5]?" · "+e[5]:""),
         goal:"Target: "+full+" · "+q.tag+" · "+q.rule+(e[5]?" · "+e[5]:"")};
     });
@@ -963,6 +969,10 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     "plank":"Keep your body in a straight line and hold, without letting your hips sag.",
     "bicycle-crunch":"Lie on your back, hands by your ears, and slowly bring each elbow toward the opposite knee while the other leg straightens; don't pull on your neck.",
     "cable-woodchoppers":"Pull the handle from high to low across your body, and keep your hips still.",
+    "cable-lateral-raise":"Stand side-on to a low cable, take the handle in the far hand, and raise your arm out to shoulder height; lower slowly.",
+    "cable-pec-fly":"With a slight bend in your elbows, bring the handles (or pec-deck pads) together in front of your chest, squeeze, and open slowly.",
+    "low-high-cable-fly":"Set the cables low, step forward, and sweep your hands up and together to chin height with soft elbows; lower slowly.",
+    "cable-crunch":"Kneel facing a high cable with the rope by your head, crunch your ribs toward your hips, and keep your hips still.",
     "steps":"Walk until you reach 10,000 steps."
   };
   var TGT={
@@ -999,6 +1009,10 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     "plank":"Abs, core",
     "bicycle-crunch":"Obliques and abs",
     "cable-woodchoppers":"Obliques, abs",
+    "cable-lateral-raise":"Side delts (shoulder width)",
+    "cable-pec-fly":"Chest",
+    "low-high-cable-fly":"Chest (upper emphasis)",
+    "cable-crunch":"Abs",
     "steps":"Legs"
   };
   var EXINFO={};
@@ -1015,8 +1029,8 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     return ss.some(function(t){return t&&pf(t[0]);});
   }
   function counted(e,x){return performed(e,x)&&!!x.d;}
-  function allCounted(pid,w){var l=exList(pid);return l.length>0&&l.every(function(e){return counted(e,w.ex[e.id]);});}
-  function doneBar(w,list){var nd=list.filter(function(e){return counted(e,w.ex[e.id]);}).length;
+  function allCounted(pid,w){var l=exList(pid).filter(function(e){return !e.opt;});return l.length>0&&l.every(function(e){return counted(e,w.ex[e.id]);});}
+  function doneBar(w,list){list=list.filter(function(e){return !e.opt;});var nd=list.filter(function(e){return counted(e,w.ex[e.id]);}).length;
     return ring(list.length?nd/list.length:0,w.done?"#16EC06":"#0093E7",64,6,'<b>'+nd+'<small>/'+list.length+'</small></b>')+'<span class="dbt"><span class="slbl" style="margin:0">Strength</span><span class="dbs">'+(w.done?"Workout done ✓ · Train checked":nd+" of "+list.length+" exercises done")+'</span></span><button class="sbtn" id="markDone">'+(w.done?"Undo":"Mark done")+'</button>';}
   function tileTxt(e,cur){var ss=(cur&&cur.s)||[];if(e.kind==="chk")return '<b>'+(cur&&cur.d?"✓":"–")+'</b><small>DONE</small>';
     var n=ss.filter(function(t){return t&&(e.kind==="bw"?(pf(t[0])||pf(t[1])):pf(t[0]));}).length;return '<b>'+n+'/'+e.n+'</b><small>'+(e.kind==="min"?"MIN":e.kind==="sec"?"SETS":"SETS")+'</small>';}
@@ -1059,11 +1073,14 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
   function chipBrowse(w){return w&&!w.perfFix&&w.perf&&w.perfAt&&validPid(w.perf)?w.perf:null;}
   function planIsChip(w){var b=chipBrowse(w);return !!(b&&w.plan===b);}
   // Strength exercises only (steps and the walk are active rest, not a lifting session).
+  var ABS_ALL=["lying-leg-raise","bodyweight-crunch","plank","bicycle-crunch","cable-crunch","hanging-leg-raises","cable-woodchoppers"],ABS_HIST=["pull","upper","lower"];
   function inferSession(w){
     w=w||{};var ex=w.ex||{};
     var ids=Object.keys(ex).filter(function(id){return id!=="steps"&&id!=="incline-walk"&&exHasData(ex[id]);});
     if(!ids.length)return didActive(w)?"active":null;
-    function sc(p){var m=0;exList(p).forEach(function(e){if(e.id==="steps"||e.id==="incline-walk")return;if(ids.indexOf(e.id)>=0)m++;});if(PLANS[p]&&PLANS[p].abs){if(ids.indexOf("cable-crunch")>=0)m++;if(ids.indexOf("hanging-leg-raises")>=0)m++;if(ids.indexOf("cable-woodchoppers")>=0)m++;}if(p==="pull"&&ids.indexOf("db-curl")>=0)m++;if(p==="upper"&&ids.indexOf("superset-db-curl")>=0)m++;return m;}
+    // v46: abs left Pull and Upper. Any abs id (current or retired) still credits Pull, Upper and Lower so old logs keep their label.
+    // Legs + Abs gets credit only for its own prescribed abs. Retired dumbbell curls still credit Pull and Upper.
+    function sc(p){var m=0,own=exList(p).map(function(e){return e.id;});ids.forEach(function(id){if(own.indexOf(id)>=0)m++;else if(ABS_HIST.indexOf(p)>=0&&ABS_ALL.indexOf(id)>=0)m++;else if(p==="pull"&&id==="db-curl")m++;else if(p==="upper"&&id==="superset-db-curl")m++;});return m;}
     var best=null,bs=0,tie=false;
     PLAN_ORDER.forEach(function(p){if(p==="active")return;var v=sc(p);if(v>bs){bs=v;best=p;tie=false;}else if(v===bs&&v>0)tie=true;});
     return best&&!tie&&bs*2>ids.length?best:null;
@@ -1084,7 +1101,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
   }
   function perfOf(k,w){w=w||{};var rec=recordedPid(k,w);if(rec)return rec;if(hasSets(w)||chipBrowse(w))return null;if(didActive(w))return "active";return planOf(k,w);}
   // ---- rotation: the next session follows the last session he actually performed (logged sets or an explicit correction).
-  // Push -> Pull + Abs -> Legs -> active rest -> Upper + Abs -> Lower + Abs -> rest -> Push ...
+  // Push -> Pull -> Legs + Abs -> active rest -> Upper -> Lower + Abs -> rest -> Push ...
   // A pending strength session carries across missed days (a missed lift is not skipped). A pending active-rest or rest
   // slot is used up when a Monday or Saturday passes with no lift. On Tue–Fri and Sunday, recommend the next lift and
   // park that rest slot onto the coming Monday or Saturday. Mon/Sat recommend rest or active rest. Routine previews are
@@ -1703,13 +1720,14 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     {
       var list=viewed&&viewed!=="none"?exList(viewed):[], ro=woLocked()?' readonly':'';
       if(list.length){h+='<div class="donebar'+(w.done?" ok":"")+'" id="doneBar">'+doneBar(w,list)+'</div>';
-      h+='<div class="slbl" id="woRosterLbl">'+planName(viewed)+(prev?" preview":"")+' · '+(wdate===today?"today":fmt(wdate))+'</div>';}
+      h+='<div class="slbl" id="woRosterLbl">'+planName(viewed)+(prev?" preview":"")+' · '+(wdate===today?"today":fmt(wdate))+'</div>';
+      if(PLANS[viewed]&&!restPid(viewed))h+='<div class="wsnote" id="woWorkNote">'+(PLANS[viewed].t?'<b>'+PLANS[viewed].t+'</b> · ':'')+'Do 1–2 light warm-up sets first and don\'t log them. Then every logged set is a working set near your top weight (within about 10%), not a pyramid from light to heavy. A1/A2 = superset: do them back to back, then rest.</div>';}
       var card=function(e,i,old,listPid,zone){
         listPid=listPid||pid;
-        if(i>=0&&PLANS[listPid]&&PLANS[listPid].abs&&i===PLANS[listPid].x.length)h+='<div class="sub">Abs circuit</div>';
+        if(i>=0&&PLANS[listPid]&&PLANS[listPid].abs&&i===PLANS[listPid].x.length)h+='<div class="sub">Abs · about 12 min</div>';
         var cur=w.ex[e.id]||{s:[]}, last=lastFor(e.id,wdate), ls=last?last.s:[], best=hintFor(e,wdate), hs=ls;
         var cnt=counted(e,cur), warn=cur.d&&!cnt;
-        h+='<div class="exc'+(cnt?" done":"")+(warn?" warn":"")+'" data-id="'+e.id+'" data-zone="'+(zone||"roster")+'"><button class="exh" data-id="'+e.id+'"><span class="atile">'+tileTxt(e,cur)+'</span><span class="exn"><div class="n">'+e.name+' <span class="eqp">'+e.eq.tag+'</span>'+(old?' <span class="eqp oldx">'+old+'</span>':'')+'</div><div class="r">'+e.target+'</div>'+(last&&fmtSets(e.kind,ls)?'<div class="last">Last ('+fmtShort(last.date)+'): '+fmtSets(e.kind,ls)+' · grey hints</div>':'')+(best&&fmtSets(e.kind,best.s)?'<div class="best">Best ('+fmtShort(best.date)+'): '+fmtSets(e.kind,best.s)+'</div>':'')+'<div class="wmsg">'+(e.kind==="sec"||e.kind==="min"?"Enter the time":e.kind==="bw"?"Enter your reps":"Enter the "+e.eq.unit)+' or it counts as skipped</div></span><span class="chk">✓</span></button>';
+        h+='<div class="exc'+(cnt?" done":"")+(warn?" warn":"")+'" data-id="'+e.id+'" data-zone="'+(zone||"roster")+'"><button class="exh" data-id="'+e.id+'"><span class="atile">'+tileTxt(e,cur)+'</span><span class="exn"><div class="n">'+e.name+' <span class="eqp">'+e.eq.tag+'</span>'+(e.opt?' <span class="eqp optx">Optional</span>':'')+(old?' <span class="eqp oldx">'+old+'</span>':'')+'</div><div class="r">'+e.target+'</div>'+(last&&fmtSets(e.kind,ls)?'<div class="last">Last ('+fmtShort(last.date)+'): '+fmtSets(e.kind,ls)+' · grey hints</div>':'')+(best&&fmtSets(e.kind,best.s)?'<div class="best">Best ('+fmtShort(best.date)+'): '+fmtSets(e.kind,best.s)+'</div>':'')+'<div class="wmsg">'+(e.kind==="sec"||e.kind==="min"?"Enter the time":e.kind==="bw"?"Enter your reps":"Enter the "+e.eq.unit)+' or it counts as skipped</div></span><span class="chk">✓</span></button>';
         if(CUE[e.id])h+='<div class="how" data-cue="'+e.id+'">'+CUE[e.id]+'</div>';
         if(TGT[e.id])h+='<div class="tgt" data-tgt="'+e.id+'">Targets: '+TGT[e.id]+'</div>';
         if(e.wl)h+='<div class="wlog">⚖ '+e.wl+'</div>';
