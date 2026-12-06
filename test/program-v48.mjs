@@ -8,7 +8,7 @@ const { chromium, devices } = require("playwright");
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const ART = "/opt/cursor/artifacts";
-const PORT = 8787;
+const PORT = 8788;
 
 function serve() {
   return new Promise((resolve) => {
@@ -36,7 +36,7 @@ const WANT = {
   pull: "lat-pulldown:4:8-10,chest-supported-row:3:8-10,lateral-raises:3:12-15,seated-cable-row:3:10-12,face-pulls:3:15,cable-lateral-raise:3:12-15,cable-bar-curl:4:10-12,hammer-curl:3:12",
   legs: "smith-squat:4:6-8,romanian-deadlift:3:8-10,heels-elevated-goblet-squat:2:10-12,cable-leg-curl:2:12,smith-calf-raise:3:15,incline-walk:1:15-20 min," + ABS,
   upper: "smith-incline-press:4:8-10,lat-pulldown:3:10,low-high-cable-fly:3:12-15,lateral-raises:4:12-15,cable-reverse-fly:3:15,superset-cable-bar-curl:4:12,superset-rope-pushdown:4:12,incline-db-curl:3:10-12,overhead-triceps-extension:3:12,incline-walk:1:15-20 min",
-  lower: "bulgarian-split-squat:2:10/leg,cable-pull-through:3:12-15,cable-leg-extension:2:12,cable-leg-curl:3:12,lateral-raises:2:12-15," + ABS
+  lower: "bulgarian-split-squat:2:10/leg,db-rdl:3:10-12,cable-leg-extension:2:12,cable-leg-curl:3:12,lateral-raises:2:12-15," + ABS
 };
 // Required (non-optional) exercise count shown in the done bar.
 const REQ = { push: 9, pull: 8, legs: 8, upper: 9, lower: 7 };
@@ -56,11 +56,11 @@ const BEFORE = {"2026-10-31": ["upper", "upper"], "2026-11-01": ["lower", "lower
 const SNAP = process.env.SNAP || "/tmp/npoint-2026-12-06.json";
 
 /**
- * v47 program: Lower + Abs swaps hip thrust for cable pull-through 3x12-15 (rope on a low cable, no barbell).
- * hip-thrust is retired so old logs still render in Trends and still infer as Lower.
+ * v48 program: Lower + Abs swaps cable pull-through for a dumbbell Romanian deadlift 3x10-12.
+ * cable-pull-through and hip-thrust are retired so old logs still render in Trends and still infer as Lower.
  * Checks rosters, weekly sets, cues, retired ids, and that every live log keeps the session it had
- * before v46/v47. The snapshot is served read-only; any POST fails the test.
- * Run: node test/program-v47.mjs   (SNAP=/path/to/bin.json, SHOTS=/dir for screenshots)
+ * before v46–v48. The snapshot is served read-only; any POST fails the test.
+ * Run: node test/program-v48.mjs   (SNAP=/path/to/bin.json, SHOTS=/dir for screenshots)
  */
 async function main() {
   const server = await serve();
@@ -79,7 +79,7 @@ async function main() {
   await page.waitForFunction(() => window.__nn && document.getElementById("woSession"));
   const want = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).v;
   const ver = await page.evaluate(() => document.getElementById("appVer").textContent);
-  if (!ver.includes(want) || want !== "2026.12.06-47") throw new Error("version " + ver + " / " + want);
+  if (!ver.includes(want) || want !== "2026.12.06-48") throw new Error("version " + ver + " / " + want);
 
   const got = await page.evaluate(() => { const o = {}; for (const p of ["push", "pull", "legs", "upper", "lower"]) o[p] = window.__nn.exSets(p).map((e) => e.slice(0, 3).join(":")).join(","); return o; });
   for (const p in WANT) if (got[p] !== WANT[p]) throw new Error(p + " roster\n got  " + got[p] + "\n want " + WANT[p]);
@@ -100,11 +100,12 @@ async function main() {
 
   const src = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const ret = src.slice(src.indexOf('retired:{n:"Retired"'));
-  for (const r of ['["bodyweight-crunch"', '["hanging-leg-raises"', '["cable-woodchoppers"', '["db-curl"', '["superset-db-curl"', '["hip-thrust"'])
+  for (const r of ['["bodyweight-crunch"', '["hanging-leg-raises"', '["cable-woodchoppers"', '["db-curl"', '["superset-db-curl"', '["hip-thrust"', '["cable-pull-through"'])
     if (ret.indexOf(r) < 0 || ret.indexOf(r) > ret.indexOf("]}")) throw new Error("retired id missing " + r);
   if (ret.slice(0, ret.indexOf("]}")).includes('["cable-crunch"')) throw new Error("cable-crunch is both prescribed and retired");
-  if (ret.slice(0, ret.indexOf("]}")).includes('["cable-pull-through"')) throw new Error("cable-pull-through is both prescribed and retired");
+  if (ret.slice(0, ret.indexOf("]}")).includes('["db-rdl"')) throw new Error("db-rdl is both prescribed and retired");
   if (src.slice(0, src.indexOf('retired:{n:"Retired"')).includes('["hip-thrust","Hip thrust"')) throw new Error("hip-thrust still prescribed");
+  if (src.slice(0, src.indexOf('retired:{n:"Retired"')).includes('["cable-pull-through","Cable pull-through"')) throw new Error("cable-pull-through still prescribed");
 
   async function openPlan(p) {
     await page.locator('.pchip[data-p="' + p + '"]').click();
@@ -135,15 +136,18 @@ async function main() {
   await openPlan("lower");
   const pt = await page.evaluate(() => ({
     ids: window.__nn.exIds("lower"),
-    how: document.querySelector('#woRoster .how[data-cue="cable-pull-through"]')?.textContent || "",
-    tgt: document.querySelector('#woRoster .tgt[data-tgt="cable-pull-through"]')?.textContent || "",
-    text: document.querySelector('#woRoster .exc[data-id="cable-pull-through"]')?.innerText || "",
-    hipOn: !!document.querySelector('#woRoster .exc[data-id="hip-thrust"]')
+    how: document.querySelector('#woRoster .how[data-cue="db-rdl"]')?.textContent || "",
+    tgt: document.querySelector('#woRoster .tgt[data-tgt="db-rdl"]')?.textContent || "",
+    text: document.querySelector('#woRoster .exc[data-id="db-rdl"]')?.innerText || "",
+    wlog: document.querySelector('#woRoster .exc[data-id="db-rdl"] .wlog')?.textContent || "",
+    hipOn: !!document.querySelector('#woRoster .exc[data-id="hip-thrust"]'),
+    ptOn: !!document.querySelector('#woRoster .exc[data-id="cable-pull-through"]')
   }));
-  if (pt.ids.includes("hip-thrust") || !pt.ids.includes("cable-pull-through") || pt.hipOn) throw new Error("lower roster " + pt.ids.join(","));
-  if (!/3 x 12-15|3 sets x 12-15/.test(pt.text)) throw new Error("pull-through prescription " + pt.text);
-  if (!/hinge at your hips/.test(pt.how) || !/no barbell/.test(pt.how)) throw new Error("pull-through cue " + pt.how);
-  if (pt.tgt !== "Targets: Glutes, hamstrings") throw new Error("pull-through targets " + pt.tgt);
+  if (pt.ids.includes("hip-thrust") || pt.ids.includes("cable-pull-through") || !pt.ids.includes("db-rdl") || pt.hipOn || pt.ptOn) throw new Error("lower roster " + pt.ids.join(","));
+  if (!/3 x 10-12|3 sets x 10-12/.test(pt.text)) throw new Error("db-rdl prescription " + pt.text);
+  if (!/mid-shin/.test(pt.how) || !/3 seconds/.test(pt.how) || !/lighter than the barbell RDL/.test(pt.how)) throw new Error("db-rdl cue " + pt.how);
+  if (pt.tgt !== "Targets: Hamstrings, glutes") throw new Error("db-rdl targets " + pt.tgt);
+  if (!/ONE dumbbell/i.test(pt.wlog)) throw new Error("db-rdl weight log " + pt.wlog);
   const oldLower = await page.evaluate(() => window.__nn.inferSession({ ex: {
     "bulgarian-split-squat": { s: [["20", "10"]], d: true },
     "hip-thrust": { s: [["45", "10"]], d: true },
@@ -151,6 +155,13 @@ async function main() {
     "cable-leg-curl": { s: [["50", "12"]], d: true }
   }}));
   if (oldLower !== "lower") throw new Error("old hip-thrust log no longer infers lower: " + oldLower);
+  const oldPt = await page.evaluate(() => window.__nn.inferSession({ ex: {
+    "bulgarian-split-squat": { s: [["20", "10"]], d: true },
+    "cable-pull-through": { s: [["40", "12"]], d: true },
+    "cable-leg-extension": { s: [["50", "12"]], d: true },
+    "cable-leg-curl": { s: [["50", "12"]], d: true }
+  }}));
+  if (oldPt !== "lower") throw new Error("old cable-pull-through log no longer infers lower: " + oldPt);
   const after = await page.evaluate((ds) => Object.fromEntries(ds.map((d) => [d, JSON.stringify(window.__nn.loadWo(d).ex)])), Object.keys(BEFORE));
   const snap = JSON.parse(before);
   for (const d in BEFORE) {

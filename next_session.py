@@ -20,6 +20,10 @@ v2026.12.06-47:
   Lower + Abs: hip-thrust replaced by cable-pull-through 3x12-15 (rope on a low cable, no barbell).
   hip-thrust stays retired and still credits Lower so old logs keep their label.
 
+v2026.12.06-48:
+  Lower + Abs: cable-pull-through replaced by db-rdl 3x10-12 (dumbbell Romanian deadlift).
+  cable-pull-through and hip-thrust stay retired and still credit Lower so old logs keep their label.
+
 v2026.10.31-36:
   Park rest and active rest on Monday and Saturday. Recommend the next lift on
   Tue–Fri and Sunday. The weekday fallback (no history) matches that week.
@@ -55,7 +59,7 @@ PLANS = {
     "pull": ["lat-pulldown", "chest-supported-row", "lateral-raises", "seated-cable-row", "face-pulls", "cable-lateral-raise", "cable-bar-curl", "hammer-curl"],
     "legs": ["smith-squat", "romanian-deadlift", "heels-elevated-goblet-squat", "cable-leg-curl", "smith-calf-raise"] + ABS,
     "upper": ["smith-incline-press", "lat-pulldown", "low-high-cable-fly", "lateral-raises", "cable-reverse-fly", "superset-cable-bar-curl", "superset-rope-pushdown", "incline-db-curl", "overhead-triceps-extension"],
-    "lower": ["bulgarian-split-squat", "cable-pull-through", "cable-leg-extension", "cable-leg-curl", "lateral-raises"] + ABS,
+    "lower": ["bulgarian-split-squat", "db-rdl", "cable-leg-extension", "cable-leg-curl", "lateral-raises"] + ABS,
     "active": [],
 }
 PLAN_ORDER = ["push", "pull", "legs", "upper", "lower", "active"]
@@ -159,7 +163,7 @@ def infer_session(w):
                 m += 1
             elif p == "upper" and i == "superset-db-curl":
                 m += 1
-            elif p == "lower" and i == "hip-thrust":
+            elif p == "lower" and i in ("hip-thrust", "cable-pull-through"):
                 m += 1
         return m
     best, bs, tie = None, 0, False
@@ -556,11 +560,14 @@ def self_test():
     # A lone retired curl still belongs to one plan, so it infers that plan (unlike retired abs ids, which tie).
     assert infer_session({"ex": {"db-curl": {"s": [["25", "10"]], "d": True}}}) == "pull"
     assert infer_session({"ex": {"superset-db-curl": {"s": [["25", "12"]], "d": True}}}) == "upper"
-    assert "hip-thrust" not in PLANS["lower"] and "cable-pull-through" in PLANS["lower"]
-    # Old Lower days that logged hip thrust still infer Lower.
+    assert "hip-thrust" not in PLANS["lower"] and "cable-pull-through" not in PLANS["lower"] and "db-rdl" in PLANS["lower"]
+    # Old Lower days that logged hip thrust or cable pull-through still infer Lower.
     old_ht = {"ex": {"bulgarian-split-squat": {"s": [["20", "10"]], "d": True}, "hip-thrust": {"s": [["45", "10"]], "d": True}, "cable-leg-extension": {"s": [["50", "12"]], "d": True}, "cable-leg-curl": {"s": [["50", "12"]], "d": True}}}
     assert infer_session(old_ht) == "lower"
     assert infer_session({"ex": {"hip-thrust": {"s": [["45", "10"]], "d": True}}}) == "lower"
+    old_pt = {"ex": {"bulgarian-split-squat": {"s": [["20", "10"]], "d": True}, "cable-pull-through": {"s": [["40", "12"]], "d": True}, "cable-leg-extension": {"s": [["50", "12"]], "d": True}, "cable-leg-curl": {"s": [["50", "12"]], "d": True}}}
+    assert infer_session(old_pt) == "lower"
+    assert infer_session({"ex": {"cable-pull-through": {"s": [["40", "12"]], "d": True}}}) == "lower"
     new_lower = {"ex": {i: {"s": [["40", "12"]], "d": True} for i in PLANS["lower"]}}
     assert infer_session(new_lower) == "lower"
     # No history: weekday fallback is the steady week (Sun Lower … Sat Active rest).
