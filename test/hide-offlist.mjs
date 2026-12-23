@@ -1,6 +1,6 @@
 /**
  * iPhone 13 check against a read-only copy of the live sync bin.
- * Confirms the routine view lists only that routine, and grey hints are the last log.
+ * Confirms the routine view lists only that routine, and grey weight hints are the heaviest earlier lift.
  * Any POST is a failure. The bin is never uploaded.
  * Run: node test/hide-offlist.mjs
  */
@@ -173,7 +173,17 @@ async function main() {
       const logged = cur && Array.isArray(cur.s) && cur.s.some((s) => s && s.some((x) => x !== undefined && x !== null && String(x).trim() !== ""));
       if (logged) continue;
       const dates = Object.keys(localStorage).map((k) => (k.match(/^nn-v1:wo:(\d{4}-\d{2}-\d{2})$/) || [])[1]).filter((d) => d && d < "2026-11-10").sort();
-      let last = null;
+      let last = null, peak = "", peakN = 0;
+      for (let j = 0; j < dates.length; j++) {
+        const prev = window.__nn.loadWo(dates[j]).ex[id];
+        if (!prev || !Array.isArray(prev.s)) continue;
+        prev.s.forEach((s) => {
+          if (!s || s[0] == null || String(s[0]).trim() === "") return;
+          const raw = String(s[0]).trim(), n = parseFloat(raw);
+          if (!isFinite(n) || n <= 0) return;
+          if (n > peakN) { peakN = n; peak = raw; }
+        });
+      }
       for (let j = dates.length - 1; j >= 0 && !last; j--) {
         const prev = window.__nn.loadWo(dates[j]).ex[id];
         if (prev && Array.isArray(prev.s) && prev.s.some((s) => s && s.some((x) => x !== undefined && x !== null && String(x).trim() !== ""))) last = prev.s;
@@ -182,14 +192,13 @@ async function main() {
       const weight = document.querySelector('#woRoster input[data-id="' + id + '"][data-s="0"][data-f="0"]');
       const reps = document.querySelector('#woRoster input[data-id="' + id + '"][data-s="0"][data-f="1"]');
       const card = document.querySelector('#woRoster .exc[data-id="' + id + '"]');
-      const lw = last[0] && last[0][0] != null ? String(last[0][0]).trim() : "";
       const lr = last[0] && last[0][1] != null ? String(last[0][1]).trim() : "";
       return {
         id,
         value: weight ? weight.value : null,
         phW: weight ? weight.placeholder : null,
         phR: reps ? reps.placeholder : null,
-        expectW: lw,
+        expectW: peak,
         expectR: lr,
         done: card.classList.contains("done")
       };
@@ -198,7 +207,7 @@ async function main() {
   });
   if (!hint) throw new Error("no Push exercise on Nov 10 had an earlier log to use as a grey hint");
   if (hint.value !== "") throw new Error("hint was filled in: " + JSON.stringify(hint));
-  if (hint.phW !== hint.expectW || hint.phR !== hint.expectR) throw new Error("grey hint was not the last log: " + JSON.stringify(hint));
+  if (hint.phW !== hint.expectW || hint.phR !== hint.expectR) throw new Error("grey hint was not the heaviest weight / last reps: " + JSON.stringify(hint));
   if (hint.done) throw new Error("unlogged exercise marked done: " + hint.id);
 
   await page.locator('.pchip[data-p="pull"]').click();
