@@ -183,7 +183,7 @@ async function main() {
   const friStored = await page.evaluate(() => window.__nn.loadWo("2026-11-06").ex);
   if (!friStored["smith-incline-press"] || !friStored["smith-squat"]) throw new Error("hiding the off-list section deleted stored sets");
   if (opened.done.includes("/9")) throw new Error("done bar switched to Upper+Abs: " + opened.done);
-  if (!opened.done.includes("/8")) throw new Error("expected legs counter /8 (v46: 6 lifts/walk + 2 abs): " + opened.done);
+  if (!opened.done.includes("/11")) throw new Error("expected legs counter /11 (v51: 6 lifts/walk + 5 required abs): " + opened.done);
   if (!opened.fri || !opened.fri.includes("Legs")) throw new Error("week list: " + opened.fri);
   const sched = await page.evaluate(() => ({
     today: window.__nn.rotInfo("2026-11-07").next,

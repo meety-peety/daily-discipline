@@ -24,6 +24,12 @@ v2026.12.06-48:
   Lower + Abs: cable-pull-through replaced by db-rdl 3x10-12 (dumbbell Romanian deadlift).
   cable-pull-through and hip-thrust stay retired and still credit Lower so old logs keep their label.
 
+v2026.12.26-51:
+  Legs + Abs and Lower + Abs: plank retired (id kept so old logs keep their label).
+  Bicycle crunch stays optional. Russian twist, cable woodchoppers and Pallof press
+  are prescribed. cable-woodchoppers returns with the same id so prior logs carry over.
+  Any abs id still credits Pull, Upper and Lower so old logs keep their label.
+
 v2026.10.31-36:
   Park rest and active rest on Monday and Saturday. Recommend the next lift on
   Tue–Fri and Sunday. The weekday fallback (no history) matches that week.
@@ -48,9 +54,9 @@ import json
 import sys
 from datetime import datetime, timedelta
 
-ABS = ["lying-leg-raise", "cable-crunch", "plank", "bicycle-crunch"]
+ABS = ["lying-leg-raise", "cable-crunch", "russian-twist", "cable-woodchoppers", "pallof-press", "bicycle-crunch"]
 # Every abs id ever prescribed. v46 moved abs off Pull and Upper; these still credit Pull, Upper and Lower so old logs do not change the rotation.
-ABS_ALL = ["lying-leg-raise", "bodyweight-crunch", "plank", "bicycle-crunch", "cable-crunch", "hanging-leg-raises", "cable-woodchoppers"]
+ABS_ALL = ["lying-leg-raise", "bodyweight-crunch", "plank", "bicycle-crunch", "cable-crunch", "hanging-leg-raises", "cable-woodchoppers", "russian-twist", "pallof-press"]
 ABS_HIST = ("pull", "upper", "lower")
 # db-curl and superset-db-curl are no longer prescribed (replaced by cable-bar-curl). They still count toward Pull and Upper so old logs do not change the rotation.
 # Strength ids only. Steps and the incline walk are active rest, not a lift.
@@ -527,6 +533,9 @@ def self_test():
         assert a not in PLANS["pull"] and a not in PLANS["upper"] and a not in PLANS["push"] and a not in PLANS["active"], a
     assert "bodyweight-crunch" not in [i for p in PLANS.values() for i in p]
     assert "hanging-leg-raises" not in [i for p in PLANS.values() for i in p]
+    assert "plank" not in [i for p in PLANS.values() for i in p]
+    assert "plank" in ABS_ALL and "cable-woodchoppers" in ABS_ALL
+    assert "russian-twist" in ABS_ALL and "pallof-press" in ABS_ALL
     assert infer_session({"ex": {"chest-supported-row": {"s": [["40", "8"]], "d": True}, "hanging-leg-raises": {"s": [[None, "12"]], "d": True}}}) == "pull"
     tight = {"ex": {"chest-supported-row": {"s": [["40", "8"]], "d": True}, "cable-crunch": {"s": [["50", "12"]], "d": True}}}
     assert infer_session(tight) == "pull"

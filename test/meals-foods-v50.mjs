@@ -65,7 +65,7 @@ async function main() {
   fs.mkdirSync(ART, { recursive: true });
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const want = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).v;
-  if (want !== "2026.12.25-50") throw new Error("version.json " + want);
+  if (want !== "2026.12.26-51") throw new Error("version.json " + want);
   if (!html.includes('var APP_VERSION="' + want + '"')) throw new Error("APP_VERSION mismatch");
   if (!html.includes('["pizza_base","Pizza crust & sauce (Compliments, 1/4 crust)",1,"quarter","quarters",1,180,7,37,1.5,2]')) throw new Error("pizza_base FOODS row missing");
   if (!html.includes('["tofu_g","Tofu, firm",100,"g","g",50,144,17.3,2.8,8.7,0]')) throw new Error("existing tofu_g FOODS row changed");
