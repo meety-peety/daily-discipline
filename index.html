@@ -842,7 +842,7 @@ h2,.sec,.sub,.drg,.fsec{font-family:var(--fc);font-size:14px;font-weight:700;let
 <script>
 // ==== APP VERSION: on EVERY deploy bump APP_VERSION here AND "v" in version.json to the same new value (e.g. 2026.10.31-2). ====
 // The app compares them on open / when it comes back to the foreground and reloads itself once if they differ (fixes stale iPhone Home Screen copies).
-var APP_VERSION="2026.12.22-49";
+var APP_VERSION="2026.12.25-50";
 // ==== CLOUD SYNC: zero setup. Every device syncs all nn-v1:* keys with one public no-auth JSON bin (npoint.io). No tokens/keys anywhere.
 // The bin URL is effectively a shared secret in public code (owner accepted: no sensitive data). Set to null to turn sync off.
 var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
@@ -1263,6 +1263,8 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     ["rice","Rice, cooked (bowl ~150 g)",1,"bowl","bowls",0.5,195,4,43,0.4,2],
     ["oats","Oats (½ cup dry, 40 g)",1,"serving","servings",0.5,150,5,27,2.5,2],
     ["pizza","Pizza (regular slice)",1,"slice","slices",1,285,12,36,10,2],
+    // Compliments Hand-Stretched Herb & Garlic Pizza Kit 760 g — label per 1/4 crust & sauce (95 g): 180 kcal, protein 7 g, carb 37 g, fat 1.5 g
+    ["pizza_base","Pizza crust & sauce (Compliments, 1/4 crust)",1,"quarter","quarters",1,180,7,37,1.5,2],
     ["dal","Dal, cooked",1,"bowl","bowls",0.5,180,12,27,3,3],
     ["rajma","Rajma, cooked",1,"bowl","bowls",0.5,200,13,35,1,3],
     ["chana","Chana / chickpeas, cooked",1,"bowl","bowls",0.5,210,11,35,3.5,3],
@@ -1378,9 +1380,9 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
   function szM(u,list){return list.map(function(v){return [v+" "+u,v/100];});}
   var G_MEAT=szM("g",[50,100,150,200]),G_BOWL=szM("g",[100,150,200,250,300]),G_NUT=szM("g",[10,15,20,30]),G_SEED=szM("g",[5,10,15,20]);
   // [section, row id, food id, short name, unit label, sizes, default size index]  (row ids stay stable for search/edit; food ids carry the macros)
-  var LFOODS=[[0,"egg","egg","Egg","boiled, 1 · 50 g"],[0,"eggw","eggw","Egg white","1 · 33 g"],[0,"omelette","omelette","Omelette","1 egg"],[0,"paneer","paneer_g","Paneer","regular",G_MEAT,1],[0,"tofu","tofu_g","Tofu","firm",G_MEAT,1],[0,"chicken","chicken_g","Chicken","breast, cooked",G_MEAT,1],[0,"soya","soya_g","Soya chunks","soaked/cooked",G_MEAT,1],
+  var LFOODS=[[0,"egg","egg","Egg","boiled, 1 · 50 g"],[0,"eggw","eggw","Egg white","1 · 33 g"],[0,"omelette","omelette","Omelette","1 egg"],[0,"paneer","paneer_g","Paneer","regular",G_MEAT,1],[0,"tofu","tofu_g","Tofu","firm / extra-firm",G_MEAT,1],[0,"chicken","chicken_g","Chicken","breast, cooked",G_MEAT,1],[0,"soya","soya_g","Soya chunks","soaked/cooked",G_MEAT,1],
     [1,"milk2s","milk2s_ml","Milk 2%","Sealtest",szM("ml",[100,150,200,250]),3],[1,"milk","milk_ml","Milk","skim",szM("ml",[100,150,200,250]),3],[1,"yogurt","yogurt_g","Greek yogurt","0%",szM("g",[100,150,200,250]),1],[1,"curd","curd_g","Curd","",szM("g",[100,150,200,250]),1],
-    [2,"roti","roti","Roti","1 · 40 g"],[2,"bread","bread","Bread","1 slice · 35 g"],[2,"rice","rice_g","Rice","cooked",G_BOWL,1],[2,"oats","oats_g","Oats","dry",szM("g",[20,30,40,60,80]),2],[2,"pizza","pizza","Pizza","1 slice · 107 g"],
+    [2,"roti","roti","Roti","1 · 40 g"],[2,"bread","bread","Bread","1 slice · 35 g"],[2,"rice","rice_g","Rice","cooked",G_BOWL,1],[2,"oats","oats_g","Oats","dry",szM("g",[20,30,40,60,80]),2],[2,"pizza","pizza","Pizza","1 slice · 107 g"],[2,"pizzabase","pizza_base","Pizza base (1/4)","Compliments crust & sauce"],
     [3,"dal","dal_g","Dal","cooked",G_BOWL,2],[3,"rajma","rajma_g","Rajma","cooked",G_BOWL,2],[3,"chana","chana_g","Chana","cooked",G_BOWL,1],
     [4,"salad","salad_g","Salad","",G_BOWL,1],[4,"palak","palak_g","Palak","cooked",G_BOWL,1],[4,"sabzi","sabzi_g","Sabzi","cooked",G_BOWL,1],
     [5,"almonds","almonds_g","Almonds","10 g ≈ 8",G_NUT,0],[5,"walnut","walnut_g","Walnuts","10 g ≈ 5 halves",G_NUT,0],[5,"chia","chia_g","Chia seeds","",G_SEED,1],[5,"sunflower","sunflower_g","Sunflower seeds","",G_SEED,1],
@@ -1392,7 +1394,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
   ].map(function(a){a=[a[0],a[2],a[3],a[4],a[5],a[6],a[1]];var fd=foodById(a[1]);if(!fd)throw new Error("food "+a[1]);return {sec:a[0],id:a[6],fd:fd,sn:a[2],u:a[3],sz:(a[4]||[]).map(function(z){return {l:z[0],m:z[1],fd:z[2]?foodById(z[2]):fd};}),d:a[5]||0};});
   LFOODS.forEach(function(x){x.met=x.fd.b===100&&(x.fd.s==="g"||x.fd.s==="ml")&&x.sz.every(function(z){return z.fd===x.fd;});});
   // ---- tap a food's name/row: macros per 10 g / 10 ml (pieces: per piece + per 10 g by known weight; no gram basis: per serving) ----
-  var PIECE_G={egg:[50,"g"],eggw:[33,"g"],roti:[40,"g"],bread:[35,"g"],breadw:[35,"g"],pizza:[107,"g"],banana:[118,"g"],apple:[180,"g"],orange:[130,"g"],whey:[30,"g"],sugar:[4,"g"],coffee:[240,"ml"],tea:[240,"ml"],cream:[15,"ml"],cofmilk:[15,"ml"]};
+  var PIECE_G={egg:[50,"g"],eggw:[33,"g"],roti:[40,"g"],bread:[35,"g"],breadw:[35,"g"],pizza:[107,"g"],pizza_base:[95,"g"],banana:[118,"g"],apple:[180,"g"],orange:[130,"g"],whey:[30,"g"],sugar:[4,"g"],coffee:[240,"ml"],tea:[240,"ml"],cream:[15,"ml"],cofmilk:[15,"ml"]};
   function d1(v){return (Math.round((+v||0)*10)/10).toFixed(1);}
   function macLine(lab,k,p,c,f){return lab+" · "+d1(k)+" kcal · P "+d1(p)+" g · C "+d1(c)+" g · F "+d1(f)+" g";}
   var SUPP_SERV={creatine:"1 serving (5 g)",multivit:"1 tablet",coq10:"1 softgel (100 mg)",fishoil:"1 softgel (~1 g)"};
@@ -1501,7 +1503,7 @@ var SYNC_CONFIG={url:"https://api.npoint.io/84f3d4b3816e2dc69b41"};
     $("lList").innerHTML=h; lBar(); lFilter();
   }
   // ---- live search (only hides rows; counts/sizes in L stay untouched) ----
-  var LALIAS=[["dal","daal","dhal","lentil"],["roti","chapati","chapatti","phulka"],["curd","yogurt","yoghurt","dahi"],["paneer","cottage cheese"],["egg","anda"],["chai","tea"],["ghee","clarified butter"],["sabzi","sabji","vegetable","veggie"],["rice","chawal"],["chicken","murgh"],["oat","oats","oatmeal"],["whey","protein powder","shake"],["milk","doodh","dudh"]];
+  var LALIAS=[["dal","daal","dhal","lentil"],["roti","chapati","chapatti","phulka"],["curd","yogurt","yoghurt","dahi"],["paneer","cottage cheese"],["egg","anda"],["chai","tea"],["ghee","clarified butter"],["sabzi","sabji","vegetable","veggie"],["rice","chawal"],["chicken","murgh"],["oat","oats","oatmeal"],["whey","protein powder","shake"],["milk","doodh","dudh"],["pizza","pizza base","crust","pizza crust"]];
   function lNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
   function lTerms(q){var t=[q];if(q.length>=3)LALIAS.forEach(function(g){if(g.some(function(a){return a.indexOf(q)===0||q.indexOf(a)===0;}))t=t.concat(g);});return t;}
   function lFilter(){var inp=$("lQ"),box=$("lList");if(!inp||!box)return;var q=lNorm(inp.value);$("lQx").hidden=!q;
