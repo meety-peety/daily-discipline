@@ -2,7 +2,12 @@
  * iPhone 13 check against a read-only copy of the live sync bin.
  * Confirms the routine view lists only that routine, and grey weight hints are the heaviest earlier lift.
  * Any POST is a failure. The bin is never uploaded.
+ * After a successful sync the app auto-fills today's default diet when nn-v1:meals:<today>
+ * is missing or empty, then POSTs that write. Pin a keep-alive meals record on the
+ * in-memory copy so a new calendar day (or a timezone that has already rolled over)
+ * does not look like a browse/load write. Live npoint is never modified.
  * Run: node test/hide-offlist.mjs
+ * Optional: HIDE_OFFLIST_NOW=2027-01-15T12:00:00-05:00 node test/hide-offlist.mjs
  */
 import { createRequire } from "module";
 import http from "http";
@@ -15,6 +20,9 @@ const { chromium, devices } = require("playwright");
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const PORT = 8768;
 const LIVE = "https://api.npoint.io/84f3d4b3816e2dc69b41";
+const TZ = "America/Toronto";
+const KEEP_MEALS = JSON.stringify({ v: 2, meals: [{ id: "keep-meals", slot: "Breakfast", name: "", t: "", items: [], u: 1 }] });
+const CLOCK = process.env.HIDE_OFFLIST_NOW || "";
 
 function getJson(url) {
   return new Promise((resolve, reject) => {
@@ -32,6 +40,27 @@ function getJson(url) {
 function filled(x) { return x !== undefined && x !== null && String(x).trim() !== ""; }
 function hasData(ex) {
   return ex && Array.isArray(ex.s) && ex.s.some((s) => s && s.some(filled));
+}
+function todayKey(timeZone, when) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(when || new Date());
+}
+function mealsWouldWrite(raw) {
+  if (typeof raw !== "string") return true;
+  try {
+    const v = JSON.parse(raw);
+    if (v && Array.isArray(v.meals) && v.meals.length) return false;
+    if (v && v.del && typeof v.del === "object" && !Array.isArray(v.del) && Object.keys(v.del).some((id) => /^dd/.test(id))) return false;
+    return true;
+  } catch (e) {
+    return true;
+  }
+}
+function pinTodayMeals(bin, day) {
+  const key = "nn-v1:meals:" + day;
+  const rec = bin[key];
+  if (!mealsWouldWrite(rec && rec.v)) return false;
+  bin[key] = { t: 1, v: KEEP_MEALS };
+  return true;
 }
 
 function serve() {
@@ -54,10 +83,12 @@ function serve() {
 
 async function main() {
   const bin = await getJson(LIVE);
+  const when = CLOCK ? new Date(CLOCK) : new Date();
+  pinTodayMeals(bin, todayKey(TZ, when));
   const posts = [];
   const server = await serve();
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-  const context = await browser.newContext({ ...devices["iPhone 13"] });
+  const context = await browser.newContext({ ...devices["iPhone 13"], timezoneId: TZ });
   const seed = Object.entries(bin).filter(([k, v]) => k.startsWith("nn-v1:") && v && typeof v.v === "string").map(([k, v]) => [k, v.v]);
   await context.addInitScript((entries) => {
     if (sessionStorage.getItem("nn-live-seeded")) return;
@@ -76,9 +107,11 @@ async function main() {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (err) => errors.push(String(err)));
+  if (CLOCK) await page.clock.install({ time: when });
   await page.goto("http://127.0.0.1:" + PORT + "/index.html#workout", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__nn && document.getElementById("woRoster"));
-  await page.waitForTimeout(2500);
+  if (CLOCK) await page.clock.runFor(2500);
+  else await page.waitForTimeout(2500);
   if (posts.length) throw new Error("sync POSTed on load: " + posts.length);
 
   const snap = await page.evaluate(() => {
@@ -212,7 +245,8 @@ async function main() {
 
   await page.locator('.pchip[data-p="pull"]').click();
   await page.locator("#dPrev").click();
-  await page.waitForTimeout(500);
+  if (CLOCK) await page.clock.runFor(500);
+  else await page.waitForTimeout(500);
   const after = await page.evaluate(() => {
     const o = {};
     for (let i = 0; i < localStorage.length; i++) {
